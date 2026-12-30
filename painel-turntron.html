@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Painel TurnTron</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#050a12; --bg2:#081120; --panel:#0a1626; --panel2:#0d1c33;
+    --line:rgba(56,189,248,.22); --line2:rgba(56,189,248,.45);
+    --text:#e8f4ff; --muted:#93a9c4; --faint:#647d9c;
+    --cyan:#22d3ee; --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --red:#fb7185;
+    --radius:16px;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--text); font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(34,211,238,.14), transparent 60%),
+      radial-gradient(700px 420px at -10% 30%, rgba(56,189,248,.09), transparent 60%),
+      linear-gradient(rgba(56,189,248,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.045) 1px, transparent 1px),
+      var(--bg);
+    background-size:auto,auto,44px 44px,44px 44px,auto;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{min-height:44px; cursor:pointer}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 18px 56px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--cyan);text-transform:uppercase}
+  .brand span{color:var(--faint);letter-spacing:.14em}
+  h1{font-family:Rajdhani,sans-serif;font-size:clamp(34px,6vw,52px);line-height:1.02;margin:6px 0 8px;font-weight:700}
+  h1 em{font-style:normal;color:var(--cyan);text-shadow:0 0 22px rgba(34,211,238,.45)}
+  .sub{color:var(--muted);margin:0;font-size:15.5px;line-height:1.55;max-width:560px}
+  .lock{
+    display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 12px;
+    border:1px solid var(--line);border-radius:999px;background:rgba(10,22,38,.7);
+    color:var(--muted);font-size:13px;font-weight:600;
+  }
+  .lock svg{flex:none}
+  .lock b{color:var(--text);font-weight:700}
+
+  /* ---------- generic panel ---------- */
+  .card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 18px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(148,210,255,.07);
+  }
+  .hidden{display:none !important}
+
+  /* ---------- login ---------- */
+  .login{max-width:460px;margin:34px auto 0;padding:26px 24px 22px}
+  .login h2{font-family:Rajdhani,sans-serif;font-size:27px;margin:0 0 6px;font-weight:700}
+  .login p{color:var(--muted);margin:0 0 20px;line-height:1.55;font-size:14.5px}
+  label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 7px;letter-spacing:.02em}
+  .field{margin-bottom:16px}
+  input[type=email],input[type=password],input[type=text]{
+    width:100%;min-height:50px;padding:12px 14px;border-radius:12px;
+    border:1px solid var(--line);background:#060f1d;color:var(--text);font-size:16px;outline:none;
+  }
+  input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+  .pw-row{position:relative}
+  .pw-row input{padding-right:86px}
+  .pw-toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    min-height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;
+    color:var(--cyan);font-weight:700;font-size:13.5px;
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    border-radius:12px;border:1px solid var(--line2);padding:12px 20px;
+    background:rgba(14,32,54,.85);color:var(--text);font-weight:700;font-size:15px;
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn:hover{border-color:var(--cyan)}
+  .btn-primary{
+    width:100%;border:0;color:#03202b;font-size:16.5px;padding:14px 20px;
+    background:linear-gradient(90deg,var(--cyan),var(--blue));
+    box-shadow:0 10px 28px rgba(34,211,238,.28);
+  }
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--muted);padding:10px 16px;font-size:14px}
+  .btn-ghost:hover{color:var(--text)}
+  .btn-google{
+    width:100%;background:#fff;color:#1f2937;border:1px solid #d7dee8;
+    font-size:16px;padding:14px 20px;text-decoration:none;min-height:52px;
+    box-shadow:0 10px 28px rgba(0,0,0,.28);
+  }
+  .btn-google:hover{border-color:#fff;filter:brightness(.97)}
+  .btn-google svg{flex:none}
+  .divider{display:flex;align-items:center;gap:14px;margin:20px 0 18px;color:var(--faint);font-size:13px;font-weight:600}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .alert{
+    border-radius:12px;padding:13px 15px;font-size:14.5px;line-height:1.5;margin:0 0 16px;
+    border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.1);color:#fecdd3;
+  }
+  .alert.info{border-color:var(--line2);background:rgba(56,189,248,.09);color:#bae6fd}
+  .help{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);color:var(--faint);font-size:13.5px;line-height:1.6}
+  .help b{color:var(--muted)}
+
+  /* ---------- dashboard ---------- */
+  .dash-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:30px 0 16px}
+  .who{color:var(--muted);font-size:14px;line-height:1.5}
+  .who b{color:var(--text);word-break:break-all}
+  .who .when{color:var(--faint);font-size:13px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .stats{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
+  .stat{padding:20px 20px 17px;position:relative;overflow:hidden}
+  .stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  .stat .num{font-family:Rajdhani,sans-serif;font-weight:700;font-size:56px;line-height:1;color:var(--text)}
+  .stat.big .num{font-size:76px;color:var(--cyan);text-shadow:0 0 26px rgba(34,211,238,.4)}
+  .stat .lbl{margin-top:7px;font-weight:700;font-size:15px}
+  .stat .hint{margin-top:3px;color:var(--faint);font-size:13px;line-height:1.45}
+  .stats-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .stat.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+  .stat.green .num{color:var(--green)}
+  .stat.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+  .stat.amber .num{color:var(--amber)}
+
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:26px 0 14px}
+  .toolbar h2{font-family:Rajdhani,sans-serif;font-size:26px;margin:0;font-weight:700;margin-right:auto}
+  .search{position:relative;flex:1 1 240px;max-width:360px}
+  .search input{padding-left:40px;min-height:46px}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:0 0 14px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .dot.today{background:var(--green);box-shadow:0 0 10px rgba(52,211,153,.8)}
+  .dot.week{background:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.7)}
+  .dot.old{background:#47597a}
+
+  .table-card{overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+    padding:15px 18px;border-bottom:1px solid var(--line);background:rgba(6,15,29,.55);font-weight:700;
+  }
+  tbody td{padding:15px 18px;border-bottom:1px solid rgba(56,189,248,.1);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(56,189,248,.045)}
+  .member{display:flex;align-items:center;gap:12px;min-width:0}
+  .avatar{
+    width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;
+    font-family:Rajdhani,sans-serif;font-weight:700;font-size:18px;color:#03202b;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+  }
+  .email{font-weight:600;word-break:break-all;line-height:1.35}
+  .owner-tag{
+    display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;vertical-align:1px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;color:#03202b;background:var(--amber);
+  }
+  .date-main{font-weight:600;white-space:nowrap}
+  .date-sub{color:var(--faint);font-size:13px;margin-top:2px;white-space:nowrap}
+  .seen{display:flex;align-items:center;gap:10px}
+  .empty,.loading{padding:44px 24px;text-align:center;color:var(--muted);line-height:1.6}
+  .empty .big{font-family:Rajdhani,sans-serif;font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .spinner{
+    width:34px;height:34px;margin:0 auto 14px;border-radius:50%;
+    border:3px solid rgba(56,189,248,.2);border-top-color:var(--cyan);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+  .denied{max-width:520px;margin:34px auto 0;padding:30px 26px;text-align:center}
+  .denied h2{font-family:Rajdhani,sans-serif;font-size:30px;margin:10px 0 8px}
+  .denied p{color:var(--muted);line-height:1.6;margin:0 0 20px}
+  .denied .shield{color:var(--amber)}
+
+  footer{margin-top:34px;color:var(--faint);font-size:13px;line-height:1.6;text-align:center}
+
+  @media (max-width:720px){
+    .wrap{padding:22px 14px 48px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat.big{grid-column:1 / -1}
+    .stat .num{font-size:46px}
+    .stat.big .num{font-size:64px}
+    .login{padding:22px 18px 18px}
+    /* table becomes stacked member cards — no sideways scroll */
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{padding:15px 16px;border-bottom:1px solid rgba(56,189,248,.12)}
+    tbody tr:last-child{border-bottom:0}
+    tbody td{padding:0;border:0}
+    td.cell-created,td.cell-seen{margin-top:11px}
+    td.cell-created::before,td.cell-seen::before{
+      content:attr(data-label);display:block;font-size:11px;font-weight:700;
+      letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:3px;
+    }
+    .date-main,.date-sub{white-space:normal}
+    .search{max-width:none}
+    .toolbar h2{width:100%}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">TronLabs <span>· privado</span></div>
+      <h1>Membros do <em>TurnTron</em></h1>
+      <p class="sub">Quantos já têm conta, quem entrou de novo e quem tem usado a app. Só tu vês isto.</p>
+      <div class="lock">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Acesso só para <b>tronlabs.comercial@gmail.com</b></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOADING SESSION -->
+  <section id="view-boot" class="card login" aria-live="polite">
+    <div class="loading"><div class="spinner"></div>A verificar a sessão…</div>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="view-login" class="card login hidden">
+    <h2>Entrar</h2>
+    <p>Entra com a conta Google da TronLabs — <b>tronlabs.comercial@gmail.com</b>. Outra conta não abre o painel.</p>
+    <div id="login-error" class="alert hidden" role="alert"></div>
+    <a class="btn btn-google" id="google-btn" href="#" target="_top" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Continuar com Google
+    </a>
+    <div class="divider" aria-hidden="true">ou com email e palavra-passe</div>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" value="tronlabs.comercial@gmail.com" required>
+      </div>
+      <div class="field">
+        <label for="password">Palavra-passe</label>
+        <div class="pw-row">
+          <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Mostrar palavra-passe">Mostrar</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="login-btn">Entrar no painel</button>
+    </form>
+    <div class="help">
+      No Google, escolhe <b>tronlabs.comercial@gmail.com</b>. Se entrares com outra conta, vês «Sem permissão» —
+      sai e tenta outra vez escolhendo a conta certa. O email + palavra-passe continua a funcionar como alternativa,
+      com os mesmos dados da conta que criaste no TurnTron, em <b>Configurar</b>.
+    </div>
+  </section>
+
+  <!-- NO PERMISSION -->
+  <section id="view-denied" class="card denied hidden">
+    <svg class="shield" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg>
+    <h2>Sem permissão</h2>
+    <p>Entraste com <b id="denied-email" style="color:var(--text)"></b>, mas este painel só abre para a conta de proprietário
+       <b style="color:var(--text)">tronlabs.comercial@gmail.com</b>.</p>
+    <button class="btn" id="denied-logout">Sair e entrar com outra conta</button>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="view-dash" class="hidden">
+    <div class="dash-head">
+      <div class="who">
+        Ligado como <b id="who-email"></b>
+        <div class="when" id="updated-at"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refresh-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Atualizar
+        </button>
+        <button class="btn btn-ghost" id="logout-btn">Sair</button>
+      </div>
+    </div>
+
+    <div id="dash-error" class="alert hidden" role="alert"></div>
+
+    <div class="stats">
+      <div class="card stat big">
+        <div class="num" id="st-total">–</div>
+        <div class="lbl">Membros com conta</div>
+        <div class="hint">Total de contas criadas no TurnTron</div>
+      </div>
+      <div class="card stat">
+        <div class="num" id="st-new-today">–</div>
+        <div class="lbl">Novos hoje</div>
+        <div class="hint">Contas criadas hoje</div>
+      </div>
+      <div class="card stat">
+        <div class="num" id="st-new-7">–</div>
+        <div class="lbl">Novos em 7 dias</div>
+        <div class="hint">Contas criadas na última semana</div>
+      </div>
+    </div>
+    <div class="stats-row2">
+      <div class="card stat green">
+        <div class="num" id="st-active-today">–</div>
+        <div class="lbl">Ativos hoje</div>
+        <div class="hint">Abriram a app hoje, já com conta</div>
+      </div>
+      <div class="card stat amber">
+        <div class="num" id="st-active-7">–</div>
+        <div class="lbl">Ativos em 7 dias</div>
+        <div class="hint">Abriram a app na última semana</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <h2>Quem entrou</h2>
+      <div class="search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="text" placeholder="Procurar por email…" aria-label="Procurar por email">
+      </div>
+    </div>
+    <p class="legend" aria-hidden="true">
+      <span><i class="dot today"></i> Ativo hoje</span>
+      <span><i class="dot week"></i> Ativo esta semana</span>
+      <span><i class="dot old"></i> Sem entrar há mais de 7 dias</span>
+    </p>
+
+    <div class="card table-card">
+      <div id="table-loading" class="loading"><div class="spinner"></div>A carregar membros…</div>
+      <div id="table-empty" class="empty hidden">
+        <div class="big">Ainda ninguém tem conta</div>
+        Quando um membro criar conta no TurnTron, aparece aqui com a data de entrada e o último acesso.
+      </div>
+      <div id="table-noresults" class="empty hidden">
+        <div class="big">Nenhum email corresponde</div>
+        Limpa a procura para veres todos os membros.
+      </div>
+      <table id="members-table" class="hidden">
+        <thead>
+          <tr><th>Membro</th><th>Conta criada</th><th>Último acesso</th></tr>
+        </thead>
+        <tbody id="members-body"></tbody>
+      </table>
+    </div>
+
+    <footer>Ordenado por último acesso, do mais recente para o mais antigo.<br>
+    Aqui só aparecem emails e datas — as escalas dos membros nunca são mostradas.</footer>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var SUPABASE_URL = "https://ixenjrekwswbtayccshp.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_Rx31K5IHSM9VIJndMBwMcg_-Dn5XFSF";
+  var OWNER = "tronlabs.comercial@gmail.com";
+  var TZ = "Europe/Lisbon";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var views = { boot:$("view-boot"), login:$("view-login"), denied:$("view-denied"), dash:$("view-dash") };
+  var members = [];
+  var currentUser = null;
+
+  /* Direct Supabase Auth + PostgREST calls — no third-party script ever
+     touches the password or the member list. The publishable key is safe
+     in the browser; RLS on user_data is what protects the rows. */
+  var SESSION_KEY = "painel-turntron-session";
+  var session = null;
+
+  function saveSession(s){
+    session = s;
+    try {
+      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) { /* private mode: session lives in memory only */ }
+  }
+  function readSession(){
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function authHeaders(extra){
+    var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+    if (extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+    return h;
+  }
+  function parseBody(res){
+    return res.text().then(function(t){
+      try { return t ? JSON.parse(t) : null; } catch (e) { return null; }
+    });
+  }
+  function errorMessage(body, status){
+    if (body) return body.error_description || body.msg || body.message || body.error || ("HTTP " + status);
+    return "HTTP " + status;
+  }
+  function tokenRequest(grantType, payload){
+    return fetch(SUPABASE_URL + "/auth/v1/token?grant_type=" + grantType, {
+      method: "POST", headers: authHeaders(), body: JSON.stringify(payload)
+    }).then(function(res){
+      return parseBody(res).then(function(body){
+        if (!res.ok) throw new Error(errorMessage(body, res.status));
+        return body;
+      });
+    });
+  }
+  function adoptTokenResponse(body){
+    var s = {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token,
+      expires_at: body.expires_at || (Math.floor(Date.now()/1000) + (body.expires_in || 3600)),
+      user: body.user ? { id: body.user.id, email: body.user.email } : null
+    };
+    saveSession(s);
+    return s;
+  }
+  function refreshSession(){
+    if (!session || !session.refresh_token) return Promise.reject(new Error("no session"));
+    return tokenRequest("refresh_token", { refresh_token: session.refresh_token })
+      .then(adoptTokenResponse);
+  }
+  function ensureFreshSession(){
+    if (!session) return Promise.reject(new Error("no session"));
+    var now = Math.floor(Date.now()/1000);
+    if (session.expires_at && session.expires_at - now > 60) return Promise.resolve(session);
+    return refreshSession();
+  }
+
+  /* ---------- Google (Supabase OAuth) ---------- */
+  /* The panel's public home. Google sign-in must always return here —
+     never to the Supabase Site URL (the TurnTron app). This exact URL
+     must also be in the Supabase Auth redirect allowlist, otherwise
+     Supabase ignores redirect_to and falls back to the Site URL. */
+  var PANEL_URL = "https://tronlabs-apps.github.io/painel-turntron/";
+  function googleAuthorizeUrl(){
+    var params = new URLSearchParams({
+      provider: "google",
+      prompt: "select_account",
+      redirect_to: PANEL_URL
+    });
+    return SUPABASE_URL + "/auth/v1/authorize?" + params.toString();
+  }
+  function fetchUser(accessToken){
+    return fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: authHeaders({ "Authorization": "Bearer " + accessToken })
+    }).then(function(res){
+      return parseBody(res).then(function(body){
+        if (!res.ok) {
+          var err = new Error(errorMessage(body, res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+  function cleanUrl(){
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch (e) { /* sandboxed frame: tokens still only live in memory */ }
+  }
+  function showLoginError(msg){
+    show("login");
+    var el = $("login-error");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+  /* Returns true when the page load is the return leg from Google, so the
+     normal stored-session restore must not run. The email that decides
+     access comes from Supabase (/auth/v1/user), never from the URL. */
+  function handleOAuthReturn(){
+    var hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    var query = new URLSearchParams(window.location.search);
+    var error = hash.get("error") || query.get("error");
+    var errorDesc = hash.get("error_description") || query.get("error_description") || "";
+    if (error) {
+      cleanUrl();
+      if (/access_denied/i.test(error)) {
+        showLoginError("Entrada com Google cancelada. Toca em «Continuar com Google» e escolhe tronlabs.comercial@gmail.com.");
+      } else {
+        showLoginError("Não foi possível entrar com Google" + (errorDesc ? " (" + errorDesc + ")" : "") + ". Tenta outra vez ou usa email + palavra-passe.");
+      }
+      return true;
+    }
+    var accessToken = hash.get("access_token");
+    if (!accessToken) return false;
+    var refreshToken = hash.get("refresh_token") || "";
+    var expiresAt = parseInt(hash.get("expires_at"), 10) ||
+      (Math.floor(Date.now()/1000) + (parseInt(hash.get("expires_in"), 10) || 3600));
+    cleanUrl(); /* drop the tokens from the address bar right away */
+    show("boot");
+    fetchUser(accessToken).then(function(user){
+      saveSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_at: expiresAt,
+        user: { id: user.id, email: user.email }
+      });
+      applySession({ id: user.id, email: user.email });
+    }).catch(function(){
+      saveSession(null);
+      showLoginError("O Google devolveu a sessão, mas não consegui confirmar a conta. Tenta outra vez ou usa email + palavra-passe.");
+    });
+    return true;
+  }
+
+  function show(name){
+    Object.keys(views).forEach(function(k){ views[k].classList.toggle("hidden", k !== name); });
+  }
+
+  /* ---------- dates (Europe/Lisbon) ---------- */
+  var dayFmt = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  var dateFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,day:"numeric",month:"short",year:"numeric"});
+  var timeFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+  var fullFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+  function isToday(d){ return dayFmt.format(d) === dayFmt.format(new Date()); }
+  function within7(d){ return (Date.now() - d.getTime()) <= 7*24*60*60*1000 && d.getTime() <= Date.now() + 60000; }
+
+  function relative(d){
+    var diff = Date.now() - d.getTime();
+    if (diff < 90*1000) return "agora mesmo";
+    var min = Math.round(diff/60000);
+    if (min < 60) return "há " + min + (min === 1 ? " minuto" : " minutos");
+    var h = Math.round(min/60);
+    if (h < 24 && isToday(d)) return "hoje, há " + h + (h === 1 ? " hora" : " horas");
+    var yesterday = new Date(Date.now() - 24*60*60*1000);
+    if (dayFmt.format(d) === dayFmt.format(yesterday)) return "ontem às " + timeFmt.format(d);
+    var days = Math.floor(diff/(24*60*60*1000));
+    if (days < 30) return "há " + days + (days === 1 ? " dia" : " dias");
+    var months = Math.floor(days/30);
+    if (months < 12) return "há " + months + (months === 1 ? " mês" : " meses");
+    var years = Math.floor(days/365);
+    return "há " + years + (years === 1 ? " ano" : " anos");
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- rendering ---------- */
+  function statusOf(lastSeen){
+    if (!lastSeen) return "old";
+    if (isToday(lastSeen)) return "today";
+    if (within7(lastSeen)) return "week";
+    return "old";
+  }
+
+  function renderStats(){
+    var newToday=0,new7=0,actToday=0,act7=0;
+    members.forEach(function(m){
+      if (m.created && isToday(m.created)) newToday++;
+      if (m.created && within7(m.created)) new7++;
+      if (m.lastSeen && isToday(m.lastSeen)) actToday++;
+      if (m.lastSeen && within7(m.lastSeen)) act7++;
+    });
+    $("st-total").textContent = members.length;
+    $("st-new-today").textContent = newToday;
+    $("st-new-7").textContent = new7;
+    $("st-active-today").textContent = actToday;
+    $("st-active-7").textContent = act7;
+  }
+
+  function renderTable(){
+    var q = $("search").value.trim().toLowerCase();
+    var rows = members.filter(function(m){ return !q || m.email.toLowerCase().indexOf(q) !== -1; });
+    $("table-loading").classList.add("hidden");
+    $("table-empty").classList.toggle("hidden", members.length !== 0);
+    $("table-noresults").classList.toggle("hidden", !(members.length > 0 && rows.length === 0));
+    $("members-table").classList.toggle("hidden", rows.length === 0);
+
+    $("members-body").innerHTML = rows.map(function(m){
+      var initial = (m.email.trim().charAt(0) || "?").toUpperCase();
+      var isOwner = m.email.trim().toLowerCase() === OWNER;
+      var createdMain = m.created ? dateFmt.format(m.created) : "—";
+      var createdSub  = m.created ? relative(m.created) : "";
+      var seenMain = m.lastSeen ? fullFmt.format(m.lastSeen) : "Sem registo";
+      var seenSub  = m.lastSeen ? relative(m.lastSeen) : "ainda não abriu a app com conta";
+      return "<tr>" +
+        '<td><div class="member"><div class="avatar" aria-hidden="true">' + esc(initial) + "</div>" +
+          '<div class="email">' + esc(m.email) +
+          (isOwner ? '<span class="owner-tag">TU</span>' : "") + "</div></div></td>" +
+        '<td class="cell-created" data-label="Conta criada"><div class="date-main">' + esc(createdMain) + "</div>" +
+          '<div class="date-sub">' + esc(createdSub) + "</div></td>" +
+        '<td class="cell-seen" data-label="Último acesso"><div class="seen"><i class="dot ' + statusOf(m.lastSeen) + '"></i>' +
+          '<div><div class="date-main">' + esc(seenMain) + "</div>" +
+          '<div class="date-sub">' + esc(seenSub) + "</div></div></div></td>" +
+      "</tr>";
+    }).join("");
+  }
+
+  function setDashError(msg){
+    var el = $("dash-error");
+    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function loadMembers(){
+    var btn = $("refresh-btn");
+    btn.disabled = true;
+    setDashError("");
+    function fetchMembers(retried){
+      return ensureFreshSession().then(function(s){
+        return fetch(SUPABASE_URL + "/rest/v1/user_data?select=email,created_at,last_seen_at,updated_at&order=last_seen_at.desc.nullslast", {
+          headers: authHeaders({ "Authorization": "Bearer " + s.access_token })
+        });
+      }).then(function(res){
+        return parseBody(res).then(function(body){
+          if (res.status === 401 && !retried) {
+            return refreshSession().then(function(){ return fetchMembers(true); });
+          }
+          if (!res.ok) throw new Error(errorMessage(body, res.status));
+          return body || [];
+        });
+      });
+    }
+    return fetchMembers(false)
+      .then(function(data){
+        btn.disabled = false;
+        members = (data || []).map(function(r){
+          return {
+            email: r.email || "(sem email)",
+            created: r.created_at ? new Date(r.created_at) : null,
+            lastSeen: r.last_seen_at ? new Date(r.last_seen_at) : null
+          };
+        });
+        // Safety net: keep most-recent-first even if the API order differs.
+        members.sort(function(a,b){
+          var ta = a.lastSeen ? a.lastSeen.getTime() : 0;
+          var tb = b.lastSeen ? b.lastSeen.getTime() : 0;
+          return tb - ta;
+        });
+        renderStats();
+        renderTable();
+        $("updated-at").textContent = "Atualizado às " + new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        $("table-loading").classList.add("hidden");
+        if (err && /no session|invalid.*refresh|refresh.*invalid|session/i.test(err.message || "")) {
+          saveSession(null);
+          applySession(null);
+          return;
+        }
+        setDashError("Não consegui carregar os membros" + (err && err.message ? " (" + err.message + ")" : "") + ". Verifica a internet e toca em Atualizar.");
+      });
+  }
+
+  /* ---------- auth flow ---------- */
+  function applySession(user){
+    currentUser = user || null;
+    if (!user) { show("login"); return; }
+    var email = (user.email || "").trim().toLowerCase();
+    if (email !== OWNER) {
+      $("denied-email").textContent = user.email || "";
+      show("denied");
+      return;
+    }
+    $("who-email").textContent = user.email;
+    show("dash");
+    loadMembers();
+  }
+
+  function friendlyAuthError(err){
+    var m = (err && err.message) ? err.message : "";
+    if (/invalid login credentials/i.test(m)) return "Email ou palavra-passe errados. Confirma os dados — são os mesmos da conta que criaste no TurnTron.";
+    if (/email not confirmed/i.test(m)) return "A conta ainda não foi confirmada. Abre o email de tronlabs.comercial@gmail.com e confirma a conta, depois volta aqui.";
+    if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Espera um minuto e tenta outra vez.";
+    if (/failed to fetch|network/i.test(m)) return "Sem ligação ao servidor. Verifica a internet e tenta outra vez.";
+    return "Não foi possível entrar" + (m ? " (" + m + ")" : "") + ". Tenta outra vez.";
+  }
+
+  $("login-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var email = $("email").value.trim();
+    var password = $("password").value;
+    var errEl = $("login-error");
+    errEl.classList.add("hidden");
+    if (!email || !password) {
+      errEl.textContent = "Preenche o email e a palavra-passe.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    var btn = $("login-btn");
+    btn.disabled = true;
+    btn.textContent = "A entrar…";
+    tokenRequest("password", { email: email, password: password }).then(function(body){
+      btn.disabled = false;
+      btn.textContent = "Entrar no painel";
+      $("password").value = "";
+      var s = adoptTokenResponse(body);
+      applySession(s.user);
+    }).catch(function(err){
+      btn.disabled = false;
+      btn.textContent = "Entrar no painel";
+      errEl.textContent = friendlyAuthError(err);
+      errEl.classList.remove("hidden");
+    });
+  });
+
+  $("pw-toggle").addEventListener("click", function(){
+    var input = $("password");
+    var showPw = input.type === "password";
+    input.type = showPw ? "text" : "password";
+    this.textContent = showPw ? "Ocultar" : "Mostrar";
+    this.setAttribute("aria-label", showPw ? "Ocultar palavra-passe" : "Mostrar palavra-passe");
+    input.focus();
+  });
+
+  function logout(){
+    var token = session && session.access_token;
+    saveSession(null);
+    members = [];
+    applySession(null);
+    if (token) {
+      fetch(SUPABASE_URL + "/auth/v1/logout", {
+        method: "POST",
+        headers: authHeaders({ "Authorization": "Bearer " + token })
+      }).catch(function(){ /* already signed out locally */ });
+    }
+  }
+  $("logout-btn").addEventListener("click", logout);
+  $("denied-logout").addEventListener("click", logout);
+  $("refresh-btn").addEventListener("click", loadMembers);
+  $("search").addEventListener("input", renderTable);
+
+  $("google-btn").href = googleAuthorizeUrl();
+
+  session = readSession();
+  if (handleOAuthReturn()) {
+    /* Returning from Google: identity is confirmed there before any
+       member data is requested. */
+  } else if (session && session.user) {
+    ensureFreshSession()
+      .then(function(s){
+        /* Re-confirm who the stored session belongs to before showing
+           anything; a tampered local copy must not open the panel. */
+        return fetchUser(s.access_token).then(function(user){
+          s.user = { id: user.id, email: user.email };
+          saveSession(s);
+          applySession(s.user);
+        }).catch(function(err){
+          if (err && err.status === 401) {
+            saveSession(null);
+            applySession(null);
+          } else {
+            applySession(s.user); /* offline: data load reports the error */
+          }
+        });
+      })
+      .catch(function(){ saveSession(null); applySession(null); });
+  } else {
+    applySession(null);
+  }
+})();
+</script>
+</body>
+</html>
