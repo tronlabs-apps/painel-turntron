@@ -260,14 +260,14 @@
     <ol class="steps">
       <li>Toca em <b>Continuar com Google</b>.</li>
       <li>Escolhe a conta <b>tronlabs.comercial@gmail.com</b>.</li>
-      <li>Voltas aqui já dentro, com a lista de membros.</li>
+      <li>Voltas aqui já dentro, com a lista de membros — e <b>ficas ligado neste navegador</b>: da próxima vez que abrires o painel aqui, entras direto, sem login.</li>
     </ol>
     <p>Outra conta não abre o painel.</p>
     <div id="login-error" class="alert hidden" role="alert"></div>
-    <a class="btn btn-google" id="google-btn" href="#" target="_top" rel="noopener">
+    <button type="button" class="btn btn-google" id="google-btn">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
       Continuar com Google
-    </a>
+    </button>
     <div class="divider" aria-hidden="true">ou com email e palavra-passe</div>
     <form id="login-form" novalidate>
       <div class="field">
@@ -287,6 +287,9 @@
       No Google, escolhe <b>tronlabs.comercial@gmail.com</b>. Se entrares com outra conta, vês «Sem permissão» —
       sai e tenta outra vez escolhendo a conta certa. O email + palavra-passe continua a funcionar como alternativa,
       com os mesmos dados da conta que criaste no TurnTron, em <b>Configurar</b>.
+      Depois de entrares uma vez, a sessão fica guardada neste navegador e renova-se sozinha —
+      só volta a pedir login se tocares em <b>Sair</b>, limpares os dados do navegador ou a sessão expirar de vez.
+      Para isso, abre sempre o painel pelo mesmo link e no mesmo navegador.
     </div>
   </section>
 
@@ -304,6 +307,7 @@
     <div class="dash-head">
       <div class="who">
         Ligado como <b id="who-email"></b>
+        <div class="when">Sessão guardada neste navegador — ao reabrir o painel entras direto, sem login.</div>
         <div class="when" id="updated-at"></div>
       </div>
       <div class="actions">
@@ -406,6 +410,7 @@
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
@@ -419,103 +424,82 @@
   var members = [];
   var currentUser = null;
 
-  /* Direct Supabase Auth + PostgREST calls — no third-party script ever
-     touches the password or the member list. The publishable key is safe
-     in the browser; RLS on user_data is what protects the rows. */
-  var SESSION_KEY = "painel-turntron-session";
-  var session = null;
-
-  function saveSession(s){
-    session = s;
-    try {
-      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else localStorage.removeItem(SESSION_KEY);
-    } catch (e) { /* private mode: session lives in memory only */ }
-  }
-  function readSession(){
-    try {
-      var raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) { return null; }
-  }
-  function authHeaders(extra){
-    var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
-    if (extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
-    return h;
-  }
-  function parseBody(res){
-    return res.text().then(function(t){
-      try { return t ? JSON.parse(t) : null; } catch (e) { return null; }
-    });
-  }
-  function errorMessage(body, status){
-    if (body) return body.error_description || body.msg || body.message || body.error || ("HTTP " + status);
-    return "HTTP " + status;
-  }
-  function tokenRequest(grantType, payload){
-    return fetch(SUPABASE_URL + "/auth/v1/token?grant_type=" + grantType, {
-      method: "POST", headers: authHeaders(), body: JSON.stringify(payload)
-    }).then(function(res){
-      return parseBody(res).then(function(body){
-        if (!res.ok) throw new Error(errorMessage(body, res.status));
-        return body;
-      });
-    });
-  }
-  function adoptTokenResponse(body){
-    var s = {
-      access_token: body.access_token,
-      refresh_token: body.refresh_token,
-      expires_at: body.expires_at || (Math.floor(Date.now()/1000) + (body.expires_in || 3600)),
-      user: body.user ? { id: body.user.id, email: body.user.email } : null
-    };
-    saveSession(s);
-    return s;
-  }
-  function refreshSession(){
-    if (!session || !session.refresh_token) return Promise.reject(new Error("no session"));
-    return tokenRequest("refresh_token", { refresh_token: session.refresh_token })
-      .then(adoptTokenResponse);
-  }
-  function ensureFreshSession(){
-    if (!session) return Promise.reject(new Error("no session"));
-    var now = Math.floor(Date.now()/1000);
-    if (session.expires_at && session.expires_at - now > 60) return Promise.resolve(session);
-    return refreshSession();
-  }
-
-  /* ---------- Google (Supabase OAuth) ---------- */
-  /* The panel's public home. Google sign-in must always return here —
-     never to the Supabase Site URL (the TurnTron app). This exact URL
-     must also be in the Supabase Auth redirect allowlist, otherwise
-     Supabase ignores redirect_to and falls back to the Site URL. */
+  /* Sessão persistente com o cliente oficial do Supabase: fica guardada
+     neste navegador (localStorage, chave própria do painel) e renova-se
+     sozinha. Ao reabrir o painel no mesmo navegador entra direto, sem
+     login. Só volta a pedir login após «Sair», limpar os dados do
+     navegador ou a sessão expirar de vez. A chave publicável é segura no
+     navegador; quem protege as linhas é o RLS na tabela user_data. */
+  var STORAGE_KEY = "painel-turntron-auth";
+  var LEGACY_SESSION_KEY = "painel-turntron-session";
+  /* O painel vive aqui; o Google tem de devolver sempre para este URL
+     (também está na allowlist de redirects do Supabase Auth). É neste
+     endereço/navegador que a sessão fica guardada. */
   var PANEL_URL = "https://tronlabs-apps.github.io/painel-turntron/";
-  function googleAuthorizeUrl(){
-    var params = new URLSearchParams({
-      provider: "google",
-      prompt: "select_account",
-      redirect_to: PANEL_URL
-    });
-    return SUPABASE_URL + "/auth/v1/authorize?" + params.toString();
+
+  function persistentStorage(){
+    try {
+      var s = window.localStorage;
+      var probe = "__painel-turntron-probe__";
+      s.setItem(probe, "1");
+      s.removeItem(probe);
+      return s;
+    } catch (e) {
+      /* Navegador/frame sem localStorage utilizável: a sessão vive só
+         enquanto a página estiver aberta, em vez de a página partir. */
+      var mem = {};
+      return {
+        getItem: function(k){ return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+        setItem: function(k, v){ mem[k] = String(v); },
+        removeItem: function(k){ delete mem[k]; }
+      };
+    }
   }
-  function fetchUser(accessToken){
-    return fetch(SUPABASE_URL + "/auth/v1/user", {
-      headers: authHeaders({ "Authorization": "Bearer " + accessToken })
-    }).then(function(res){
-      return parseBody(res).then(function(body){
-        if (!res.ok) {
-          var err = new Error(errorMessage(body, res.status));
-          err.status = res.status;
-          throw err;
+  var authStorage = persistentStorage();
+
+  /* Migração da sessão guardada pela versão anterior do painel: quem já
+     estava ligado não tem de fazer login outra vez por causa da troca. */
+  (function migrateLegacySession(){
+    try {
+      var legacy = authStorage.getItem(LEGACY_SESSION_KEY);
+      if (!legacy) return;
+      if (!authStorage.getItem(STORAGE_KEY)) {
+        var old = JSON.parse(legacy);
+        if (old && old.access_token && old.refresh_token) {
+          authStorage.setItem(STORAGE_KEY, JSON.stringify({
+            access_token: old.access_token,
+            refresh_token: old.refresh_token,
+            expires_at: old.expires_at || 0,
+            expires_in: 3600,
+            token_type: "bearer",
+            user: old.user || null
+          }));
         }
-        return body;
+      }
+      authStorage.removeItem(LEGACY_SESSION_KEY);
+    } catch (e) { /* sessão antiga ilegível: entra pelo login normal */ }
+  })();
+
+  var supabaseClient = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: authStorage, /* window.localStorage (ver persistentStorage) */
+          storageKey: STORAGE_KEY,
+          flowType: "implicit"
+        }
       });
-    });
-  }
+    }
+  } catch (e) { supabaseClient = null; }
+
   function cleanUrl(){
     try {
       window.history.replaceState(null, "", window.location.pathname);
-    } catch (e) { /* sandboxed frame: tokens still only live in memory */ }
+    } catch (e) { /* frame em sandbox: os tokens ficam só na sessão */ }
   }
   function showLoginError(msg){
     show("login");
@@ -523,43 +507,10 @@
     el.textContent = msg;
     el.classList.remove("hidden");
   }
-  /* Returns true when the page load is the return leg from Google, so the
-     normal stored-session restore must not run. The email that decides
-     access comes from Supabase (/auth/v1/user), never from the URL. */
-  function handleOAuthReturn(){
-    var hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    var query = new URLSearchParams(window.location.search);
-    var error = hash.get("error") || query.get("error");
-    var errorDesc = hash.get("error_description") || query.get("error_description") || "";
-    if (error) {
-      cleanUrl();
-      if (/access_denied/i.test(error)) {
-        showLoginError("Entrada com Google cancelada. Toca em «Continuar com Google» e escolhe tronlabs.comercial@gmail.com.");
-      } else {
-        showLoginError("Não foi possível entrar com Google" + (errorDesc ? " (" + errorDesc + ")" : "") + ". Tenta outra vez ou usa email + palavra-passe.");
-      }
-      return true;
-    }
-    var accessToken = hash.get("access_token");
-    if (!accessToken) return false;
-    var refreshToken = hash.get("refresh_token") || "";
-    var expiresAt = parseInt(hash.get("expires_at"), 10) ||
-      (Math.floor(Date.now()/1000) + (parseInt(hash.get("expires_in"), 10) || 3600));
-    cleanUrl(); /* drop the tokens from the address bar right away */
-    show("boot");
-    fetchUser(accessToken).then(function(user){
-      saveSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-        expires_at: expiresAt,
-        user: { id: user.id, email: user.email }
-      });
-      applySession({ id: user.id, email: user.email });
-    }).catch(function(){
-      saveSession(null);
-      showLoginError("O Google devolveu a sessão, mas não consegui confirmar a conta. Tenta outra vez ou usa email + palavra-passe.");
-    });
-    return true;
+  function clearLoginError(){
+    var el = $("login-error");
+    el.textContent = "";
+    el.classList.add("hidden");
   }
 
   function show(name){
@@ -693,35 +644,45 @@
   }
 
   function loadMembers(){
+    if (!supabaseClient || !currentUser) return;
     var btn = $("refresh-btn");
     btn.disabled = true;
     setDashError("");
-    function fetchMembers(retried, withName){
+
+    function queryMembers(withName){
       var cols = (withName === false ? "email" : "email,display_name") +
                  ",created_at,last_seen_at,updated_at";
-      return ensureFreshSession().then(function(s){
-        return fetch(SUPABASE_URL + "/rest/v1/user_data?select=" + cols + "&order=last_seen_at.desc.nullslast", {
-          headers: authHeaders({ "Authorization": "Bearer " + s.access_token })
-        });
-      }).then(function(res){
-        return parseBody(res).then(function(body){
-          if (res.status === 401 && !retried) {
-            return refreshSession().then(function(){ return fetchMembers(true, withName); });
-          }
-          if (!res.ok) {
-            var msg = errorMessage(body, res.status);
-            /* Se a coluna display_name ainda não existir na base de dados,
-               repete sem ela: o painel mostra o email em destaque em vez
-               de falhar. */
-            if (withName !== false && /display_name/i.test(msg)) {
-              return fetchMembers(retried, false);
+      return supabaseClient.from("user_data").select(cols)
+        .order("last_seen_at", { ascending: false, nullsFirst: false });
+    }
+    function fetchMembers(retried, withName){
+      return queryMembers(withName).then(function(result){
+        if (!result.error) return result.data || [];
+        var err = result.error;
+        var msg = err.message || "";
+        /* Se a coluna display_name ainda não existir na base de dados,
+           repete sem ela: o painel mostra o email em destaque em vez
+           de falhar. */
+        if (withName !== false && /display_name/i.test(msg)) {
+          return fetchMembers(retried, false);
+        }
+        var status = err.status || (err.code === "PGRST301" ? 401 : 0);
+        if (!retried && (status === 401 || /jwt|token.*expired|invalid.*token/i.test(msg))) {
+          /* Token de acesso caducado: renova uma vez e repete. Só se a
+             renovação falhar é que a sessão morreu mesmo. */
+          return supabaseClient.auth.refreshSession().then(function(r){
+            if (r.error || !r.data || !r.data.session) {
+              var dead = new Error("session-expired");
+              dead.sessionExpired = true;
+              throw dead;
             }
-            throw new Error(msg);
-          }
-          return body || [];
-        });
+            return fetchMembers(true, withName);
+          });
+        }
+        throw err;
       });
     }
+
     return fetchMembers(false)
       .then(function(data){
         btn.disabled = false;
@@ -746,19 +707,33 @@
       .catch(function(err){
         btn.disabled = false;
         $("table-loading").classList.add("hidden");
-        if (err && /no session|invalid.*refresh|refresh.*invalid|session/i.test(err.message || "")) {
-          saveSession(null);
-          applySession(null);
+        if (err && err.sessionExpired) {
+          /* Sessão morta de vez: limpa o que ficou guardado para não
+             entrar em ciclo, e pede login uma vez. Depois de entrares,
+             ficas ligado outra vez neste navegador. */
+          members = [];
+          if (supabaseClient) supabaseClient.auth.signOut({ scope: "local" }).catch(function(){});
+          showLoginError("A sessão guardada expirou. Entra outra vez — a partir daí ficas ligado neste navegador e não volta a pedir a cada abertura.");
           return;
         }
-        setDashError("Não consegui carregar os membros" + (err && err.message ? " (" + err.message + ")" : "") + ". Verifica a internet e toca em Atualizar.");
+        /* Falha de rede ou do servidor NÃO apaga a sessão: continuas
+           ligado e basta tocar em Atualizar quando houver ligação. */
+        setDashError("Não consegui carregar os membros" + (err && err.message ? " (" + err.message + ")" : "") + ". Verifica a internet e toca em Atualizar. Continuas ligado — não precisas de fazer login outra vez.");
       });
   }
 
   /* ---------- auth flow ---------- */
+  /* Evita recarregar os membros quando getSession, INITIAL_SESSION e
+     SIGNED_IN disparam todos com a mesma pessoa no arranque. */
+  var lastAppliedKey = null;
+
   function applySession(user){
+    var key = user ? (user.id || "") + ":" + (user.email || "") : "none";
+    if (key === lastAppliedKey) { currentUser = user || null; return; }
+    lastAppliedKey = key;
     currentUser = user || null;
     if (!user) { show("login"); return; }
+    clearLoginError();
     var email = (user.email || "").trim().toLowerCase();
     if (email !== OWNER) {
       $("denied-email").textContent = user.email || "";
@@ -768,6 +743,26 @@
     $("who-email").textContent = user.email;
     show("dash");
     loadMembers();
+  }
+
+  function handleAuthState(event, session){
+    if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+      /* Renovação automática em segundo plano: atualiza quem está ligado
+         sem piscar o ecrã nem recarregar a lista. */
+      if (session && session.user) currentUser = session.user;
+      return;
+    }
+    if (event === "SIGNED_OUT") {
+      members = [];
+      applySession(null);
+      return;
+    }
+    /* INITIAL_SESSION / SIGNED_IN / GET_SESSION: sessão guardada válida
+       entra direto; sem sessão, mostra o login. */
+    applySession(session && session.user ? session.user : null);
+    if (session && /access_token=/.test(window.location.hash)) {
+      setTimeout(cleanUrl, 0); /* tira os tokens da barra de endereço */
+    }
   }
 
   function friendlyAuthError(err){
@@ -781,29 +776,58 @@
 
   $("login-form").addEventListener("submit", function(ev){
     ev.preventDefault();
+    if (!supabaseClient) {
+      showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
+      return;
+    }
     var email = $("email").value.trim();
     var password = $("password").value;
-    var errEl = $("login-error");
-    errEl.classList.add("hidden");
+    clearLoginError();
     if (!email || !password) {
-      errEl.textContent = "Preenche o email e a palavra-passe.";
-      errEl.classList.remove("hidden");
+      showLoginError("Preenche o email e a palavra-passe.");
       return;
     }
     var btn = $("login-btn");
     btn.disabled = true;
     btn.textContent = "A entrar…";
-    tokenRequest("password", { email: email, password: password }).then(function(body){
-      btn.disabled = false;
-      btn.textContent = "Entrar no painel";
-      $("password").value = "";
-      var s = adoptTokenResponse(body);
-      applySession(s.user);
+    supabaseClient.auth.signInWithPassword({ email: email, password: password })
+      .then(function(result){
+        btn.disabled = false;
+        btn.textContent = "Entrar no painel";
+        if (result.error) throw result.error;
+        $("password").value = "";
+        /* A sessão fica guardada neste navegador (persistSession):
+           da próxima vez entras direto. */
+        applySession(result.data && result.data.user ? result.data.user : null);
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        btn.textContent = "Entrar no painel";
+        showLoginError(friendlyAuthError(err));
+      });
+  });
+
+  $("google-btn").addEventListener("click", function(){
+    if (!supabaseClient) {
+      showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
+      return;
+    }
+    clearLoginError();
+    var btn = $("google-btn");
+    btn.disabled = true;
+    supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: PANEL_URL,
+        queryParams: { prompt: "select_account" }
+      }
+    }).then(function(result){
+      if (result && result.error) throw result.error;
+      /* Sem erro, o navegador sai para o Google e volta a PANEL_URL já
+         com sessão, que fica guardada neste navegador. */
     }).catch(function(err){
       btn.disabled = false;
-      btn.textContent = "Entrar no painel";
-      errEl.textContent = friendlyAuthError(err);
-      errEl.classList.remove("hidden");
+      showLoginError(friendlyAuthError(err));
     });
   });
 
@@ -817,16 +841,18 @@
   });
 
   function logout(){
-    var token = session && session.access_token;
-    saveSession(null);
     members = [];
-    applySession(null);
-    if (token) {
-      fetch(SUPABASE_URL + "/auth/v1/logout", {
-        method: "POST",
-        headers: authHeaders({ "Authorization": "Bearer " + token })
-      }).catch(function(){ /* already signed out locally */ });
-    }
+    if (!supabaseClient) { applySession(null); return; }
+    /* Sair é a forma de pedir login outra vez: apaga a sessão guardada
+       neste navegador. Se o servidor não responder, apaga localmente
+       na mesma para poderes trocar de conta. */
+    supabaseClient.auth.signOut()
+      .then(function(result){
+        if (result && result.error) return supabaseClient.auth.signOut({ scope: "local" });
+      })
+      .catch(function(){ return supabaseClient.auth.signOut({ scope: "local" }); })
+      .then(function(){ applySession(null); })
+      .catch(function(){ applySession(null); });
   }
   $("logout-btn").addEventListener("click", logout);
   $("denied-logout").addEventListener("click", logout);
@@ -838,33 +864,42 @@
     $("search").focus();
   });
 
-  $("google-btn").href = googleAuthorizeUrl();
-
-  session = readSession();
-  if (handleOAuthReturn()) {
-    /* Returning from Google: identity is confirmed there before any
-       member data is requested. */
-  } else if (session && session.user) {
-    ensureFreshSession()
-      .then(function(s){
-        /* Re-confirm who the stored session belongs to before showing
-           anything; a tampered local copy must not open the panel. */
-        return fetchUser(s.access_token).then(function(user){
-          s.user = { id: user.id, email: user.email };
-          saveSession(s);
-          applySession(s.user);
-        }).catch(function(err){
-          if (err && err.status === 401) {
-            saveSession(null);
-            applySession(null);
-          } else {
-            applySession(s.user); /* offline: data load reports the error */
-          }
-        });
-      })
-      .catch(function(){ saveSession(null); applySession(null); });
+  /* ---------- arranque: entrar direto se houver sessão guardada ---------- */
+  if (!supabaseClient) {
+    showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
   } else {
-    applySession(null);
+    /* Erro devolvido pelo Google (ex.: cancelaste a escolha da conta). */
+    var hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    var queryParams = new URLSearchParams(window.location.search);
+    var oauthError = hashParams.get("error") || queryParams.get("error");
+    if (oauthError) {
+      var oauthDesc = hashParams.get("error_description") || queryParams.get("error_description") || "";
+      cleanUrl();
+      if (/access_denied/i.test(oauthError)) {
+        showLoginError("Entrada com Google cancelada. Toca em «Continuar com Google» e escolhe tronlabs.comercial@gmail.com.");
+      } else {
+        showLoginError("Não foi possível entrar com Google" + (oauthDesc ? " (" + oauthDesc + ")" : "") + ". Tenta outra vez ou usa email + palavra-passe.");
+      }
+    }
+    supabaseClient.auth.onAuthStateChange(function(event, session){
+      handleAuthState(event, session);
+    });
+    supabaseClient.auth.getSession()
+      .then(function(result){
+        if (result.error) {
+          var m = result.error.message || "";
+          if (/refresh|invalid|expired|session/i.test(m) && !oauthError) {
+            showLoginError("A sessão guardada expirou. Entra outra vez — a partir daí ficas ligado neste navegador.");
+          } else if (!oauthError) {
+            applySession(null);
+          }
+          return;
+        }
+        if (!oauthError) handleAuthState("GET_SESSION", result.data ? result.data.session : null);
+      })
+      .catch(function(){
+        if (!oauthError) applySession(null);
+      });
   }
 })();
 </script>
