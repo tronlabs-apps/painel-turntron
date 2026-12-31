@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Painel de Pessoas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#050a12; --bg2:#081120; --panel:#0a1626; --panel2:#0d1c33;
+    --line:rgba(56,189,248,.22); --line2:rgba(56,189,248,.45);
+    --text:#e8f4ff; --muted:#93a9c4; --faint:#647d9c;
+    --cyan:#22d3ee; --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --red:#fb7185;
+    --radius:16px;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--text); font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(34,211,238,.14), transparent 60%),
+      radial-gradient(700px 420px at -10% 30%, rgba(56,189,248,.09), transparent 60%),
+      linear-gradient(rgba(56,189,248,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.045) 1px, transparent 1px),
+      var(--bg);
+    background-size:auto,auto,44px 44px,44px 44px,auto;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{min-height:44px; cursor:pointer}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 18px 56px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:.22em;font-size:12px;color:var(--cyan);text-transform:uppercase}
+  .brand span{color:var(--faint);letter-spacing:.14em}
+  h1{font-family:Rajdhani,sans-serif;font-size:clamp(34px,6vw,52px);line-height:1.02;margin:6px 0 8px;font-weight:700}
+  h1 em{font-style:normal;color:var(--cyan);text-shadow:0 0 22px rgba(34,211,238,.45)}
+  .sub{color:var(--muted);margin:0;font-size:15.5px;line-height:1.55;max-width:560px}
+  .lock{
+    display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 12px;
+    border:1px solid var(--line);border-radius:999px;background:rgba(10,22,38,.7);
+    color:var(--muted);font-size:13px;font-weight:600;
+  }
+  .lock svg{flex:none}
+  .lock b{color:var(--text);font-weight:700}
+
+  /* ---------- generic panel ---------- */
+  .card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 18px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(148,210,255,.07);
+  }
+  .hidden{display:none !important}
+
+  /* ---------- login ---------- */
+  .login{max-width:460px;margin:34px auto 0;padding:26px 24px 22px}
+  .login h2{font-family:Rajdhani,sans-serif;font-size:27px;margin:0 0 6px;font-weight:700}
+  .login p{color:var(--muted);margin:0 0 20px;line-height:1.55;font-size:14.5px}
+  label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 0 7px;letter-spacing:.02em}
+  .field{margin-bottom:16px}
+  input[type=email],input[type=password],input[type=text]{
+    width:100%;min-height:50px;padding:12px 14px;border-radius:12px;
+    border:1px solid var(--line);background:#060f1d;color:var(--text);font-size:16px;outline:none;
+  }
+  input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+  .pw-row{position:relative}
+  .pw-row input{padding-right:86px}
+  .pw-toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    min-height:38px;padding:0 12px;border:0;border-radius:9px;background:transparent;
+    color:var(--cyan);font-weight:700;font-size:13.5px;
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    border-radius:12px;border:1px solid var(--line2);padding:12px 20px;
+    background:rgba(14,32,54,.85);color:var(--text);font-weight:700;font-size:15px;
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn:hover{border-color:var(--cyan)}
+  .btn-primary{
+    width:100%;border:0;color:#03202b;font-size:16.5px;padding:14px 20px;
+    background:linear-gradient(90deg,var(--cyan),var(--blue));
+    box-shadow:0 10px 28px rgba(34,211,238,.28);
+  }
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--muted);padding:10px 16px;font-size:14px}
+  .btn-ghost:hover{color:var(--text)}
+  .btn-google{
+    width:100%;background:#fff;color:#1f2937;border:1px solid #d7dee8;
+    font-size:16px;padding:14px 20px;text-decoration:none;min-height:52px;
+    box-shadow:0 10px 28px rgba(0,0,0,.28);
+  }
+  .btn-google:hover{border-color:#fff;filter:brightness(.97)}
+  .btn-google svg{flex:none}
+  .divider{display:flex;align-items:center;gap:14px;margin:20px 0 18px;color:var(--faint);font-size:13px;font-weight:600}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .alert{
+    border-radius:12px;padding:13px 15px;font-size:14.5px;line-height:1.5;margin:0 0 16px;
+    border:1px solid rgba(251,113,133,.45);background:rgba(251,113,133,.1);color:#fecdd3;
+  }
+  .alert.info{border-color:var(--line2);background:rgba(56,189,248,.09);color:#bae6fd}
+  .help{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);color:var(--faint);font-size:13.5px;line-height:1.6}
+  .help b{color:var(--muted)}
+
+  /* ---------- dashboard ---------- */
+  .dash-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:30px 0 16px}
+  .who{color:var(--muted);font-size:14px;line-height:1.5}
+  .who b{color:var(--text);word-break:break-all}
+  .who .when{color:var(--faint);font-size:13px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .stats{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
+  .stat{padding:20px 20px 17px;position:relative;overflow:hidden}
+  .stat::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--cyan),transparent)}
+  .stat .num{font-family:Rajdhani,sans-serif;font-weight:700;font-size:56px;line-height:1;color:var(--text)}
+  .stat.big .num{font-size:76px;color:var(--cyan);text-shadow:0 0 26px rgba(34,211,238,.4)}
+  .stat .lbl{margin-top:7px;font-weight:700;font-size:15px}
+  .stat .hint{margin-top:3px;color:var(--faint);font-size:13px;line-height:1.45}
+  .stats-row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .stat.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+  .stat.green .num{color:var(--green)}
+  .stat.amber::before{background:linear-gradient(90deg,var(--amber),transparent)}
+  .stat.amber .num{color:var(--amber)}
+
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:26px 0 14px}
+  .toolbar h2{font-family:Rajdhani,sans-serif;font-size:26px;margin:0;font-weight:700;margin-right:auto}
+  .search{position:relative;flex:1 1 240px;max-width:360px}
+  .search input{padding-left:40px;min-height:46px}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:0 0 14px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .dot.today{background:var(--green);box-shadow:0 0 10px rgba(52,211,153,.8)}
+  .dot.week{background:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.7)}
+  .dot.old{background:#47597a}
+
+  .table-card{overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    text-align:left;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
+    padding:15px 18px;border-bottom:1px solid var(--line);background:rgba(6,15,29,.55);font-weight:700;
+  }
+  tbody td{padding:15px 18px;border-bottom:1px solid rgba(56,189,248,.1);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(56,189,248,.045)}
+  .member{display:flex;align-items:center;gap:12px;min-width:0}
+  .avatar{
+    width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;
+    font-family:Rajdhani,sans-serif;font-weight:700;font-size:18px;color:#03202b;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+  }
+  .member-text{min-width:0}
+  .member-name{font-weight:700;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
+  .member-email{color:var(--muted);font-size:13.5px;margin-top:2px;word-break:break-all;line-height:1.4}
+  .member-note{color:var(--faint);font-size:12.5px;margin-top:2px;line-height:1.4}
+  .avatar{font-size:15px;letter-spacing:.02em}
+  .section-title{font-family:Rajdhani,sans-serif;font-size:24px;font-weight:700;margin:28px 0 4px}
+  .section-sub{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0 0 14px;max-width:640px}
+  .summary-line{
+    display:flex;gap:10px;align-items:flex-start;padding:14px 16px;margin:0 0 14px;
+    border:1px solid var(--line);border-radius:14px;background:rgba(10,22,38,.72);
+    color:var(--muted);font-size:14.5px;line-height:1.55;
+  }
+  .summary-line b{color:var(--text)}
+  .summary-line svg{flex:none;margin-top:2px}
+  .howto{margin-top:14px;padding:4px 18px;border:1px solid var(--line);border-radius:14px;background:rgba(10,22,38,.55)}
+  .howto summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px;display:flex;align-items:center}
+  .howto ul{margin:0 0 14px;padding-left:20px;color:var(--muted);line-height:1.65;font-size:14.5px}
+  .howto b{color:var(--text)}
+  .count-line{color:var(--faint);font-size:13.5px;margin:0 0 12px}
+  .empty .btn{margin-top:16px}
+  .steps{margin:0 0 18px;padding:0;list-style:none;counter-reset:step}
+  .steps li{position:relative;padding:0 0 10px 38px;color:var(--muted);font-size:14.5px;line-height:1.5}
+  .steps li::before{
+    counter-increment:step;content:counter(step);position:absolute;left:0;top:-1px;
+    width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(34,211,238,.14);border:1px solid var(--line2);color:var(--cyan);
+    font-weight:700;font-size:13px;
+  }
+  .steps b{color:var(--text)}
+  .owner-tag{
+    display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;vertical-align:1px;
+    font-size:11px;font-weight:700;letter-spacing:.06em;color:#03202b;background:var(--amber);
+  }
+  .date-main{font-weight:600;white-space:nowrap}
+  .date-sub{color:var(--faint);font-size:13px;margin-top:2px;white-space:nowrap}
+  .seen{display:flex;align-items:center;gap:10px}
+  .empty,.loading{padding:44px 24px;text-align:center;color:var(--muted);line-height:1.6}
+  .empty .big{font-family:Rajdhani,sans-serif;font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px}
+  .spinner{
+    width:34px;height:34px;margin:0 auto 14px;border-radius:50%;
+    border:3px solid rgba(56,189,248,.2);border-top-color:var(--cyan);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+  .denied{max-width:520px;margin:34px auto 0;padding:30px 26px;text-align:center}
+  .denied h2{font-family:Rajdhani,sans-serif;font-size:30px;margin:10px 0 8px}
+  .denied p{color:var(--muted);line-height:1.6;margin:0 0 20px}
+  .denied .shield{color:var(--amber)}
+
+  /* ---------- separadores por app: cada um com nome e função ---------- */
+  .app-switch{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 8px}
+  .app-card{
+    text-align:left;padding:18px 18px 15px;border-radius:var(--radius);cursor:pointer;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);color:var(--text);width:100%;
+    transition:border-color .15s, background .15s;
+  }
+  .app-card:hover{border-color:var(--line2)}
+  .app-card[aria-selected="true"]{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 14px 34px rgba(0,0,0,.35)}
+  .app-card .app-name{font-family:Rajdhani,sans-serif;font-weight:700;font-size:26px;line-height:1.1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .app-card .app-fn{color:var(--muted);font-size:14px;line-height:1.5;margin-top:5px}
+  .app-card .app-status{margin-top:10px;font-size:13px;font-weight:700;color:var(--cyan)}
+  .app-card.cash .app-status{color:var(--amber)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;color:#03202b;background:var(--cyan)}
+  .pill.amber{background:var(--amber)}
+  .split-note{
+    display:flex;gap:10px;align-items:flex-start;padding:14px 16px;margin:14px 0 0;
+    border:1px solid var(--line);border-radius:14px;background:rgba(10,22,38,.72);
+    color:var(--muted);font-size:14.5px;line-height:1.55;
+  }
+  .split-note b{color:var(--text)}
+  .split-note svg{flex:none;margin-top:2px}
+  /* CashTron em âmbar, para se distinguir do TurnTron (ciano) sem mudar a estrutura */
+  .stat.cash-big::before{background:linear-gradient(90deg,var(--amber),transparent)}
+  .stat.cash-big .num{color:var(--amber);text-shadow:0 0 26px rgba(251,191,36,.35)}
+  .avatar.cash-avatar{background:linear-gradient(135deg,var(--amber),#f59e0b)}
+  @media (max-width:720px){ .app-switch{grid-template-columns:1fr} }
+
+  footer{margin-top:34px;color:var(--faint);font-size:13px;line-height:1.6;text-align:center}
+
+  @media (max-width:720px){
+    .wrap{padding:22px 14px 48px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat.big{grid-column:1 / -1}
+    .stat .num{font-size:46px}
+    .stat.big .num{font-size:64px}
+    .login{padding:22px 18px 18px}
+    /* table becomes stacked member cards — no sideways scroll */
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tbody tr{padding:15px 16px;border-bottom:1px solid rgba(56,189,248,.12)}
+    tbody tr:last-child{border-bottom:0}
+    tbody td{padding:0;border:0}
+    td.cell-created,td.cell-seen{margin-top:11px}
+    td.cell-created::before,td.cell-seen::before{
+      content:attr(data-label);display:block;font-size:11px;font-weight:700;
+      letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:3px;
+    }
+    .date-main,.date-sub{white-space:normal}
+    .search{max-width:none}
+    .toolbar h2{width:100%}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">Privado <span>· só pessoas</span></div>
+      <h1>Painel de <em>Pessoas</em></h1>
+      <p class="sub">Este painel é <b style="color:var(--text)">só para pessoas</b>: quantas têm acesso, quem entrou de novo e quem está ativo — no <b style="color:var(--text)">TurnTron</b> e no <b style="color:var(--text)">CashTron</b>, cada um no seu separador, sem misturar. <b style="color:var(--text)">Vendas e doações não entram aqui</b> — isso fica no Painel de Vendas e Doações. Só tu vês isto.</p>
+      <div class="lock">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Acesso só para a <b>conta de proprietário</b></span>
+      </div>
+      <div class="lock" style="margin-left:8px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        <span><b>Versão nova</b> · 31 dez 2026 · nomes ocultos · apareces só como «Tu»</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOADING SESSION -->
+  <section id="view-boot" class="card login" aria-live="polite">
+    <div class="loading"><div class="spinner"></div>A verificar a sessão…</div>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="view-login" class="card login hidden">
+    <h2>Entrar no painel</h2>
+    <p>Este painel é só teu. <b style="color:var(--text)">Entras uma vez e ficas ligado direto</b> — ao reabrir, já estás dentro, sem login e sem escolher conta outra vez.</p>
+    <ol class="steps">
+      <li>Toca em <b>Continuar com Google</b> (ou entra com email + palavra-passe).</li>
+      <li>Só na <b>primeira vez</b> é que escolhes a tua <b>conta de proprietário</b>.</li>
+      <li>Voltas aqui já dentro, com as pessoas do TurnTron e do CashTron. Da próxima vez que abrires o painel aqui, <b>entras direto, já ligado</b>.</li>
+    </ol>
+    <p>Outra conta não abre o painel.</p>
+    <p id="embedded-note" class="alert info hidden"></p>
+    <div id="login-error" class="alert hidden" role="alert"></div>
+    <button type="button" class="btn btn-google" id="google-btn">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Continuar com Google
+    </button>
+    <div class="divider" aria-hidden="true">ou com email e palavra-passe</div>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="Email da conta de proprietário" required>
+      </div>
+      <div class="field">
+        <label for="password">Palavra-passe</label>
+        <div class="pw-row">
+          <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Mostrar palavra-passe">Mostrar</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="login-btn">Entrar no painel</button>
+    </form>
+    <div class="help">
+      No Google, escolhe a tua <b>conta de proprietário</b>. Se entrares com outra conta, vês «Sem permissão» —
+      sai e tenta outra vez escolhendo a conta certa. O email + palavra-passe continua a funcionar como alternativa,
+      com os mesmos dados da conta que criaste no TurnTron, em <b>Configurar</b>.
+      Depois de entrares uma vez, ficas <b>ligado direto</b>: a sessão fica guardada neste navegador,
+      renova-se sozinha e o Google já não pede para escolheres a conta de cada vez.
+      Só volta a pedir login se tocares em <b>Sair</b>, limpares os dados do navegador ou a sessão expirar de vez —
+      e mesmo aí, se a tua conta Google estiver aberta no navegador, o painel tenta entrar sozinho.
+      Para isso, abre sempre o painel pelo mesmo link e no mesmo navegador.
+      <br><b>Versão nova de 31 de dezembro de 2026 — nomes ocultos.</b> É esta a versão certa: tem o selo verde «Versão nova · nomes ocultos» no topo e, depois de entrares, os separadores TurnTron e CashTron. As tuas contas aparecem só como «Tu», sem o teu nome nem o nome da marca. Se o selo não disser «nomes ocultos», estás na cópia antiga guardada no navegador — fecha a página e volta a abrir pelo link do painel.
+    </div>
+  </section>
+
+  <!-- NO PERMISSION -->
+  <section id="view-denied" class="card denied hidden">
+    <svg class="shield" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg>
+    <h2>Sem permissão</h2>
+    <p>Entraste com <b id="denied-email" style="color:var(--text)"></b>, mas este painel só abre para a
+       <b style="color:var(--text)">conta de proprietário</b>.</p>
+    <button class="btn" id="denied-logout">Sair e entrar com outra conta</button>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="view-dash" class="hidden">
+    <div class="dash-head">
+      <div class="who">
+        Ligado como <b id="who-email"></b>
+        <div class="when">Ligado direto: sessão guardada neste navegador — ao reabrir o painel já estás dentro, sem login.</div>
+        <div class="when" id="updated-at"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refresh-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          Atualizar
+        </button>
+        <button class="btn btn-ghost" id="logout-btn">Sair</button>
+      </div>
+    </div>
+
+    <div id="dash-error" class="alert hidden" role="alert"></div>
+
+    <!-- Cada app com o seu nome e a sua função. Só pessoas aqui. -->
+    <div class="app-switch" role="tablist" aria-label="Escolher app: TurnTron ou CashTron">
+      <button type="button" class="app-card" id="tab-turntron" role="tab" aria-selected="true" aria-controls="panel-turntron">
+        <span class="app-name">TurnTron <span class="pill">PESSOAS</span></span>
+        <span class="app-fn" style="display:block">Quem tem conta, quem entrou de novo e quem está ativo na app de turnos.</span>
+        <span class="app-status" id="switch-turn-status" style="display:block">Com contas · dados ao vivo</span>
+      </button>
+      <button type="button" class="app-card cash" id="tab-cashtron" role="tab" aria-selected="false" aria-controls="panel-cashtron">
+        <span class="app-name">CashTron <span class="pill amber">PESSOAS</span></span>
+        <span class="app-fn" style="display:block">Quem tem conta na app do dinheiro, quem entrou de novo e quem está ativo.</span>
+        <span class="app-status" id="switch-cash-status" style="display:block">Com contas · a carregar…</span>
+      </button>
+    </div>
+    <p class="split-note">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+      <span><b>Aqui, neste painel: só pessoas</b> (TurnTron + CashTron, separados). <b>Vendas e doações: Painel de Vendas e Doações</b>, noutro sítio. Nada misturado.</span>
+    </p>
+
+    <div id="panel-turntron" role="tabpanel" aria-labelledby="tab-turntron">
+
+    <h2 class="section-title" style="margin-top:6px">TurnTron — resumo de pessoas</h2>
+    <p class="section-sub">Só pessoas do TurnTron. «Novos» = criaram conta. «Ativos» = abriram a app já com conta iniciada.</p>
+    <p class="summary-line">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+      <span id="summary-text">A carregar o resumo…</span>
+    </p>
+
+    <div class="stats">
+      <div class="card stat big">
+        <div class="num" id="st-total">–</div>
+        <div class="lbl">Membros com conta</div>
+        <div class="hint">Todas as pessoas que já criaram conta no TurnTron, desde o início.</div>
+      </div>
+      <div class="card stat">
+        <div class="num" id="st-new-today">–</div>
+        <div class="lbl">Novos hoje</div>
+        <div class="hint">Criaram a conta hoje. Se for 0, ninguém entrou de novo hoje.</div>
+      </div>
+      <div class="card stat">
+        <div class="num" id="st-new-7">–</div>
+        <div class="lbl">Novos nos últimos 7 dias</div>
+        <div class="hint">Criaram a conta na última semana (inclui os de hoje).</div>
+      </div>
+    </div>
+    <div class="stats-row2">
+      <div class="card stat green">
+        <div class="num" id="st-active-today">–</div>
+        <div class="lbl">Ativos hoje</div>
+        <div class="hint">Abriram a app hoje, já com a conta iniciada.</div>
+      </div>
+      <div class="card stat amber">
+        <div class="num" id="st-active-7">–</div>
+        <div class="lbl">Ativos nos últimos 7 dias</div>
+        <div class="hint">Abriram a app na última semana (inclui os de hoje).</div>
+      </div>
+    </div>
+
+    <details class="howto">
+      <summary>Como ler este painel</summary>
+      <ul>
+        <li><b>Nome em cima, email em baixo:</b> o nome e apelido da conta Google da pessoa, com o email por baixo. Se ainda não houver nome guardado, aparece o email em cima e o email em baixo.</li>
+        <li><b>Conta criada:</b> o dia em que a pessoa criou a conta no TurnTron.</li>
+        <li><b>Último acesso:</b> a última vez que abriu a app com a conta iniciada. Quem usa a app sem conta não aparece aqui.</li>
+        <li><b>Bolinha verde</b> = ativo hoje · <b>azul</b> = ativo esta semana · <b>cinzenta</b> = sem entrar há mais de 7 dias.</li>
+        <li>A lista está ordenada por último acesso: quem entrou mais recentemente aparece primeiro.</li>
+      </ul>
+    </details>
+
+    <div class="toolbar">
+      <h2>TurnTron — lista de pessoas</h2>
+      <div class="search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="text" placeholder="Procurar por nome ou email…" aria-label="Procurar por nome ou email">
+      </div>
+    </div>
+    <p class="count-line" id="count-line" aria-live="polite"></p>
+    <p class="legend" aria-hidden="true">
+      <span><i class="dot today"></i> Ativo hoje</span>
+      <span><i class="dot week"></i> Ativo esta semana</span>
+      <span><i class="dot old"></i> Sem entrar há mais de 7 dias</span>
+    </p>
+
+    <div class="card table-card">
+      <div id="table-loading" class="loading"><div class="spinner"></div>A carregar membros…</div>
+      <div id="table-empty" class="empty hidden">
+        <div class="big">Ainda ninguém criou conta</div>
+        Isto não é um erro: significa que, até agora, nenhum membro criou conta no TurnTron
+        (em Configurar, com Google ou email). Assim que alguém criar, aparece aqui com nome,
+        email, dia de entrada e último acesso. Quem usa a app sem conta não aparece nesta lista.
+      </div>
+      <div id="table-noresults" class="empty hidden">
+        <div class="big">Ninguém com esse nome ou email</div>
+        Nenhum membro corresponde ao que escreveste na procura. Verifica a ortografia
+        ou limpa a procura para voltares a ver todos.
+        <br><button class="btn" id="clear-search" type="button">Limpar procura e ver todos</button>
+      </div>
+      <table id="members-table" class="hidden">
+        <thead>
+          <tr><th>Membro — nome e email</th><th>Quando criou a conta</th><th>Última vez que abriu a app</th></tr>
+        </thead>
+        <tbody id="members-body"></tbody>
+      </table>
+    </div>
+
+    </div><!-- /panel-turntron -->
+
+    <div id="panel-cashtron" role="tabpanel" aria-labelledby="tab-cashtron" class="hidden">
+      <h2 class="section-title" style="margin-top:6px">CashTron — resumo de pessoas</h2>
+      <p class="section-sub">Só pessoas do CashTron, igual ao TurnTron. «Novos» = entraram com conta pela primeira vez. «Ativos» = abriram a app já com conta iniciada. A mesma conta Google serve as duas apps, mas aqui só conta quem já entrou no CashTron.</p>
+      <p class="summary-line">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+        <span id="cash-summary-text">A carregar o resumo…</span>
+      </p>
+      <div id="cash-error" class="alert hidden" role="alert"></div>
+
+      <div class="stats">
+        <div class="card stat big cash-big">
+          <div class="num" id="cash-st-total">–</div>
+          <div class="lbl">Membros com conta</div>
+          <div class="hint">Todas as pessoas que já entraram com conta no CashTron, desde o início. É este o número de pessoas a utilizar a aplicação com conta.</div>
+        </div>
+        <div class="card stat">
+          <div class="num" id="cash-st-new-today">–</div>
+          <div class="lbl">Novos hoje</div>
+          <div class="hint">Entraram com conta pela primeira vez hoje. Se for 0, ninguém entrou de novo hoje.</div>
+        </div>
+        <div class="card stat">
+          <div class="num" id="cash-st-new-7">–</div>
+          <div class="lbl">Novos nos últimos 7 dias</div>
+          <div class="hint">Entraram com conta pela primeira vez na última semana (inclui os de hoje).</div>
+        </div>
+      </div>
+      <div class="stats-row2">
+        <div class="card stat green">
+          <div class="num" id="cash-st-active-today">–</div>
+          <div class="lbl">Ativos hoje</div>
+          <div class="hint">Abriram o CashTron hoje, já com a conta iniciada.</div>
+        </div>
+        <div class="card stat amber">
+          <div class="num" id="cash-st-active-7">–</div>
+          <div class="lbl">Ativos nos últimos 7 dias</div>
+          <div class="hint">Abriram o CashTron na última semana (inclui os de hoje).</div>
+        </div>
+      </div>
+
+      <details class="howto">
+        <summary>Como ler este painel</summary>
+        <ul>
+          <li><b>Nome em cima, email em baixo:</b> o nome e apelido da conta Google da pessoa, com o email por baixo. Se ainda não houver nome guardado, aparece o email em cima e o email em baixo.</li>
+          <li><b>Conta criada:</b> o dia em que a pessoa entrou com conta no CashTron pela primeira vez.</li>
+          <li><b>Último acesso:</b> a última vez que abriu o CashTron com a conta iniciada.</li>
+          <li><b>Bolinha verde</b> = ativo hoje · <b>azul</b> = ativo esta semana · <b>cinzenta</b> = sem entrar há mais de 7 dias.</li>
+          <li>A lista está ordenada por último acesso: quem entrou mais recentemente aparece primeiro.</li>
+          <li><b>Sem valores:</b> aqui só vês nome, email e datas. O dinheiro de ninguém aparece neste painel.</li>
+        </ul>
+      </details>
+
+      <div class="toolbar">
+        <h2>CashTron — lista de pessoas</h2>
+        <div class="search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="cash-search" type="text" placeholder="Procurar por nome ou email…" aria-label="Procurar por nome ou email no CashTron">
+        </div>
+      </div>
+      <p class="count-line" id="cash-count-line" aria-live="polite"></p>
+      <p class="legend" aria-hidden="true">
+        <span><i class="dot today"></i> Ativo hoje</span>
+        <span><i class="dot week"></i> Ativo esta semana</span>
+        <span><i class="dot old"></i> Sem entrar há mais de 7 dias</span>
+      </p>
+
+      <div class="card table-card">
+        <div id="cash-table-loading" class="loading"><div class="spinner"></div>A carregar membros do CashTron…</div>
+        <div id="cash-table-empty" class="empty hidden">
+          <div class="big">Ainda ninguém entrou com conta no CashTron</div>
+          Isto não é um erro: significa que, até agora, nenhuma pessoa entrou com conta
+          (Google ou email) no CashTron. Assim que alguém entrar, aparece aqui com nome,
+          email, dia de entrada e último acesso — e o número de pessoas a utilizar a
+          aplicação passa a contar aqui em cima.
+        </div>
+        <div id="cash-table-noresults" class="empty hidden">
+          <div class="big">Ninguém com esse nome ou email</div>
+          Nenhum membro do CashTron corresponde ao que escreveste na procura. Verifica a ortografia
+          ou limpa a procura para voltares a ver todos.
+          <br><button class="btn" id="cash-clear-search" type="button">Limpar procura e ver todos</button>
+        </div>
+        <table id="cash-members-table" class="hidden">
+          <thead>
+            <tr><th>Membro — nome e email</th><th>Quando criou a conta</th><th>Última vez que abriu a app</th></tr>
+          </thead>
+          <tbody id="cash-members-body"></tbody>
+        </table>
+      </div>
+    </div><!-- /panel-cashtron -->
+
+    <footer>Este painel é só de pessoas: TurnTron e CashTron, cada um no seu separador.<br>
+    Vendas e doações ficam no Painel de Vendas e Doações. Aqui só aparecem nome, email e datas — as escalas de ninguém são mostradas, nem os valores de ninguém no CashTron.<br>
+    Versão nova de 31 de dezembro de 2026 — nomes ocultos: as tuas contas aparecem só como «Tu». Se o selo verde no topo não disser «nomes ocultos», estás numa cópia antiga do painel.</footer>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script>
+/* O arranque fica numa função para poder esperar pela segunda
+   tentativa de carregamento do sistema de login (ver fim da página):
+   se o primeiro CDN falhar, a entrada não morre logo com erro. */
+function initPainel(){
+  "use strict";
+  var SUPABASE_URL = "https://ixenjrekwswbtayccshp.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_Rx31K5IHSM9VIJndMBwMcg_-Dn5XFSF";
+  /* Identidade do proprietário oculta também no código: nem o email
+     nem o nome estão escritos aqui — só impressões digitais (hash)
+     para reconhecer a conta de proprietário. Isto é só a porta de
+     entrada no ecrã; quem protege mesmo as linhas é o RLS no
+     Supabase, que só deixa a conta de proprietário ler as pessoas. */
+  var OWNER_EMAIL_HASH = 4253448027382522;
+  var OWNER_NAME_HASH = 4367756956283201;
+  /* A conta da marca também é tua, e o teu nome aparece em várias
+     formas (nome completo da conta Google, nome curto, ou dentro do
+     email). A máscara antiga só apanhava o nome exato e a marca no
+     início — as outras formas continuavam visíveis na lista. Agora
+     qualquer variante fica oculta e aparece só como «Tu»: a marca
+     em qualquer sítio do nome/email, e o teu primeiro + último nome
+     juntos (em palavras separadas, colados, ou dentro do email).
+     Continuam a ser só impressões digitais: nenhum nome nem email
+     está escrito neste código. */
+  var BRAND_HASH = 1981347377615809;      /* marca, 8 letras coladas */
+  var FIRST_NAME_HASH = 1551518074523969; /* primeiro nome, 5 letras */
+  var LAST_NAME_HASH = 2097192904188058;  /* último nome, 4 letras */
+  var FULL_COMPACT_HASH = 6712993163600789; /* primeiro+último colados, 9 */
+  var EMAIL_COMPACT_HASH = 1539963317104764; /* forma do email pessoal, 12 */
+  function hash53(str, seed){
+    var h1 = 0xdeadbeef ^ (seed || 0), h2 = 0x41c6ce57 ^ (seed || 0);
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  function isOwnerEmail(email){
+    return hash53(String(email || "").trim().toLowerCase(), 0) === OWNER_EMAIL_HASH;
+  }
+  function compactOf(value){
+    return fold(value).replace(/[^a-z0-9]/g, "");
+  }
+  /* A impressão digital aparece em qualquer posição do texto colado
+     (início, meio ou fim), não só no início. */
+  function compactContains(compact, len, hash){
+    for (var i = 0; i + len <= compact.length; i++) {
+      if (hash53(compact.slice(i, i + len), 0) === hash) return true;
+    }
+    return false;
+  }
+  function hasToken(value, hash){
+    var tokens = fold(value).split(/[^a-z0-9]+/);
+    for (var i = 0; i < tokens.length; i++) {
+      if (tokens[i] && hash53(tokens[i], 0) === hash) return true;
+    }
+    return false;
+  }
+  /* Linha tua, seja qual for a conta e a forma do nome/email:
+     email de proprietário; marca em qualquer sítio do nome ou do
+     email; ou o teu primeiro + último nome juntos — nome completo,
+     nome curto, palavras trocadas, ou dentro do email. Um membro
+     só com o mesmo primeiro nome (sem o último) não é escondido. */
+  function isHiddenIdentity(name, email){
+    if (isOwnerEmail(email)) return true;
+    if (hash53(fold(name).trim(), 0) === OWNER_NAME_HASH) return true;
+    var nameCompact = compactOf(name);
+    var emailCompact = compactOf(email);
+    if (compactContains(nameCompact, 8, BRAND_HASH) ||
+        compactContains(emailCompact, 8, BRAND_HASH)) return true;
+    if (compactContains(nameCompact, 9, FULL_COMPACT_HASH) ||
+        compactContains(emailCompact, 9, FULL_COMPACT_HASH) ||
+        compactContains(emailCompact, 12, EMAIL_COMPACT_HASH)) return true;
+    var both = String(name || "") + " " + String(email || "");
+    return hasToken(both, FIRST_NAME_HASH) && hasToken(both, LAST_NAME_HASH);
+  }
+  var TZ = "Europe/Lisbon";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var views = { boot:$("view-boot"), login:$("view-login"), denied:$("view-denied"), dash:$("view-dash") };
+  var members = [];      /* TurnTron */
+  var cashMembers = [];  /* CashTron — lista separada, nunca misturada */
+  var currentUser = null;
+
+  /* Sessão persistente com o cliente oficial do Supabase: fica guardada
+     neste navegador (localStorage, chave própria do painel) e renova-se
+     sozinha. Ao reabrir o painel no mesmo navegador entra direto, sem
+     login. Só volta a pedir login após «Sair», limpar os dados do
+     navegador ou a sessão expirar de vez. A chave publicável é segura no
+     navegador; quem protege as linhas é o RLS na tabela user_data. */
+  var STORAGE_KEY = "painel-turntron-auth";
+  var LEGACY_SESSION_KEY = "painel-turntron-session";
+  /* O painel vive aqui; o Google tem de devolver sempre para este URL
+     (também está na allowlist de redirects do Supabase Auth). É neste
+     endereço/navegador que a sessão fica guardada. */
+  var PANEL_URL = "https://tronlabs-apps.github.io/painel-turntron/";
+
+  var storageIsPersistent = false;
+  function persistentStorage(){
+    try {
+      var s = window.localStorage;
+      var probe = "__painel-turntron-probe__";
+      s.setItem(probe, "1");
+      s.removeItem(probe);
+      storageIsPersistent = true;
+      return s;
+    } catch (e) {
+      /* Navegador/frame sem localStorage utilizável: a sessão vive só
+         enquanto a página estiver aberta, em vez de a página partir. */
+      var mem = {};
+      return {
+        getItem: function(k){ return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+        setItem: function(k, v){ mem[k] = String(v); },
+        removeItem: function(k){ delete mem[k]; }
+      };
+    }
+  }
+  var authStorage = persistentStorage();
+
+  /* Ligado direto: marcadores simples (sem tokens nem dados pessoais)
+     para o painel saber como entraste da última vez. Se a sessão um
+     dia expirar e tiveres entrado com Google, ele tenta reentrar
+     sozinho pela conta Google já aberta no navegador, em vez de te
+     mostrar o login. «Sair» apaga estes marcadores. */
+  var LAST_LOGIN_KEY = "painel-turntron-last-login";
+  var AUTO_GOOGLE_KEY = "painel-turntron-auto-google-at";
+  var FORCE_CHOOSER_KEY = "painel-turntron-force-chooser";
+  var AUTO_GOOGLE_COOLDOWN_MS = 15 * 60 * 1000;
+  /* Dentro de uma janela incorporada (ex.: o Space na app) o Google
+     não consegue regressar a esta página: aí o botão Google abre o
+     painel oficial numa nova janela, onde a sessão também fica
+     guardada, e o email entra aqui mesmo e fica ligado aqui. */
+  var IS_EMBEDDED = (function(){
+    try { return window.self !== window.top; } catch (e) { return true; }
+  })();
+  function markerGet(key){
+    try { return authStorage.getItem(key); } catch (e) { return null; }
+  }
+  function markerSet(key, value){
+    try { authStorage.setItem(key, value); } catch (e) { /* sem armazenamento: só não fica o marcador */ }
+  }
+  function markerRemove(key){
+    try { authStorage.removeItem(key); } catch (e) { /* idem */ }
+  }
+  /* Pede ao navegador para não apagar a sessão guardada por falta de
+     espaço: ajuda a sessão a durar entre aberturas. */
+  function requestPersistentStorage(){
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === "function") {
+        navigator.storage.persist().catch(function(){});
+      }
+    } catch (e) { /* navegador sem esta opção: a sessão guarda-se na mesma */ }
+  }
+
+  /* Migração da sessão guardada pela versão anterior do painel: quem já
+     estava ligado não tem de fazer login outra vez por causa da troca. */
+  (function migrateLegacySession(){
+    try {
+      var legacy = authStorage.getItem(LEGACY_SESSION_KEY);
+      if (!legacy) return;
+      if (!authStorage.getItem(STORAGE_KEY)) {
+        var old = JSON.parse(legacy);
+        if (old && old.access_token && old.refresh_token) {
+          authStorage.setItem(STORAGE_KEY, JSON.stringify({
+            access_token: old.access_token,
+            refresh_token: old.refresh_token,
+            expires_at: old.expires_at || 0,
+            expires_in: 3600,
+            token_type: "bearer",
+            user: old.user || null
+          }));
+        }
+      }
+      authStorage.removeItem(LEGACY_SESSION_KEY);
+    } catch (e) { /* sessão antiga ilegível: entra pelo login normal */ }
+  })();
+
+  var supabaseClient = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: authStorage, /* window.localStorage (ver persistentStorage) */
+          storageKey: STORAGE_KEY,
+          flowType: "implicit"
+        }
+      });
+    }
+  } catch (e) { supabaseClient = null; }
+
+  function cleanUrl(){
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch (e) { /* frame em sandbox: os tokens ficam só na sessão */ }
+  }
+  function showLoginError(msg){
+    show("login");
+    var el = $("login-error");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+  function clearLoginError(){
+    var el = $("login-error");
+    el.textContent = "";
+    el.classList.add("hidden");
+  }
+
+  function show(name){
+    Object.keys(views).forEach(function(k){ views[k].classList.toggle("hidden", k !== name); });
+  }
+
+  /* ---------- dates (Europe/Lisbon) ---------- */
+  var dayFmt = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+  var dateFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,day:"numeric",month:"short",year:"numeric"});
+  var timeFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+  var fullFmt = new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+
+  function isToday(d){ return dayFmt.format(d) === dayFmt.format(new Date()); }
+  function within7(d){ return (Date.now() - d.getTime()) <= 7*24*60*60*1000 && d.getTime() <= Date.now() + 60000; }
+
+  /* Calendar days apart in Lisbon (0 = hoje, 1 = ontem, …), so
+     "há 2 dias" means two calendar days, not 48 hours. */
+  function dayDiff(d){
+    var a = dayFmt.format(d).split("-").map(Number);
+    var b = dayFmt.format(new Date()).split("-").map(Number);
+    return Math.round((Date.UTC(b[0],b[1]-1,b[2]) - Date.UTC(a[0],a[1]-1,a[2])) / 86400000);
+  }
+  /* Simple language first: hoje / ontem / há X dias. */
+  function relative(d){
+    var diff = Date.now() - d.getTime();
+    if (diff < 90*1000) return "agora mesmo";
+    var min = Math.round(diff/60000);
+    if (min < 60) return "há " + min + (min === 1 ? " minuto" : " minutos");
+    var days = dayDiff(d);
+    if (days <= 0) return "hoje às " + timeFmt.format(d);
+    if (days === 1) return "ontem às " + timeFmt.format(d);
+    if (days < 30) return "há " + days + " dias";
+    var months = Math.floor(days/30);
+    if (months < 12) return "há " + months + (months === 1 ? " mês" : " meses");
+    var years = Math.floor(days/365);
+    return "há " + years + (years === 1 ? " ano" : " anos");
+  }
+  /* Search ignores accents and capitals: "joao" finds "João". */
+  function fold(s){
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function initialsOf(name, email){
+    var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0].charAt(0) + parts[parts.length-1].charAt(0)).toUpperCase();
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (String(email || "?").trim().charAt(0) || "?").toUpperCase();
+  }
+
+  /* Dados de membros (nome/email) entram sempre por textContent em
+     nós DOM — nunca por innerHTML — para um nome/email com marcação
+     não poder injetar HTML/script no painel do proprietário. */
+  function el(tag, className, text){
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function setRichText(node, segments){
+    node.textContent = "";
+    segments.forEach(function(seg){
+      if (seg.b) node.appendChild(el("b", null, seg.t));
+      else node.appendChild(document.createTextNode(seg.t));
+    });
+  }
+
+  /* ---------- rendering ---------- */
+  function statusOf(lastSeen){
+    if (!lastSeen) return "old";
+    if (isToday(lastSeen)) return "today";
+    if (within7(lastSeen)) return "week";
+    return "old";
+  }
+
+  /* A mesma leitura para as duas apps: prefixo "" = TurnTron,
+     "cash-" = CashTron. Estrutura e números iguais, dados separados. */
+  function renderStats(list, prefix, appName, switchId){
+    var newToday=0,new7=0,actToday=0,act7=0;
+    list.forEach(function(m){
+      if (m.created && isToday(m.created)) newToday++;
+      if (m.created && within7(m.created)) new7++;
+      if (m.lastSeen && isToday(m.lastSeen)) actToday++;
+      if (m.lastSeen && within7(m.lastSeen)) act7++;
+    });
+    $(prefix+"st-total").textContent = list.length;
+    $(switchId).textContent = list.length === 0
+      ? "Com contas · ainda ninguém entrou com conta"
+      : list.length + (list.length === 1 ? " pessoa com conta · dados ao vivo" : " pessoas com conta · dados ao vivo");
+    $(prefix+"st-new-today").textContent = newToday;
+    $(prefix+"st-new-7").textContent = new7;
+    $(prefix+"st-active-today").textContent = actToday;
+    $(prefix+"st-active-7").textContent = act7;
+    var people = function(n){ return n + (n === 1 ? " pessoa" : " pessoas"); };
+    if (list.length === 0) {
+      setRichText($(prefix+"summary-text"), [
+        { t: "Ainda " }, { b: true, t: "ninguém entrou com conta" },
+        { t: " no " + appName + ". Quando a primeira pessoa entrar, os números aparecem aqui." }
+      ]);
+    } else {
+      setRichText($(prefix+"summary-text"), [
+        { t: "Tens " }, { b: true, t: people(list.length) + " com conta" },
+        { t: " no " + appName + ". Hoje: " },
+        { b: true, t: newToday + " " + (newToday === 1 ? "nova" : "novas") },
+        { t: " e " },
+        { b: true, t: actToday + " " + (actToday === 1 ? "ativa" : "ativas") },
+        { t: " na app. Nos últimos 7 dias: " },
+        { b: true, t: new7 + " " + (new7 === 1 ? "nova" : "novas") },
+        { t: " e " },
+        { b: true, t: act7 + " " + (act7 === 1 ? "ativa" : "ativas") },
+        { t: "." }
+      ]);
+    }
+  }
+
+  function renderTable(list, prefix){
+    var q = fold($(prefix+"search").value.trim());
+    var rows = list.filter(function(m){
+      return !q || fold(m.name).indexOf(q) !== -1 || fold(m.email).indexOf(q) !== -1;
+    });
+    $(prefix+"table-loading").classList.add("hidden");
+    $(prefix+"table-empty").classList.toggle("hidden", list.length !== 0);
+    $(prefix+"table-noresults").classList.toggle("hidden", !(list.length > 0 && rows.length === 0));
+    $(prefix+"members-table").classList.toggle("hidden", rows.length === 0);
+    $(prefix+"count-line").textContent = list.length === 0 ? "" :
+      (q ? "A mostrar " + rows.length + " de " + list.length + " membros (procura ativa)."
+         : "A mostrar todos os " + list.length + (list.length === 1 ? " membro." : " membros."));
+
+    var tbody = $(prefix+"members-body");
+    tbody.textContent = "";
+    rows.forEach(function(m){
+      var isOwner = !!m.isOwner;
+      var hasName = !!(m.name && m.name.trim());
+      /* Nome + apelido em destaque, email por baixo. Sem nome guardado,
+         o email passa a destaque — nunca fica um espaço vazio.
+         Tudo por textContent: nome/email são dados de terceiros. */
+      var title = hasName ? m.name.trim() : m.email;
+      var createdMain = m.created ? cap(relative(m.created)) : "Sem registo";
+      var createdSub  = m.created ? dateFmt.format(m.created) : "data de criação desconhecida";
+      var seenMain = m.lastSeen ? cap(relative(m.lastSeen)) : "Ainda nunca";
+      var seenSub  = m.lastSeen ? fullFmt.format(m.lastSeen) : "ainda não abriu a app com a conta iniciada";
+
+      var tr = el("tr");
+
+      var member = el("div", "member");
+      var avatar = el("div", "avatar" + (prefix ? " cash-avatar" : ""), initialsOf(m.name, m.email));
+      avatar.setAttribute("aria-hidden", "true");
+      var memberText = el("div", "member-text");
+      var memberName = el("div", "member-name", title);
+      if (isOwner && title !== "Tu") memberName.appendChild(el("span", "owner-tag", "TU"));
+      memberText.appendChild(memberName);
+      /* Sem nome: email em cima E email em baixo, como pediste. */
+      memberText.appendChild(el("div", "member-email", m.email));
+      member.appendChild(avatar);
+      member.appendChild(memberText);
+      var tdMember = el("td");
+      tdMember.appendChild(member);
+      tr.appendChild(tdMember);
+
+      var tdCreated = el("td", "cell-created");
+      tdCreated.setAttribute("data-label", "Quando criou a conta");
+      tdCreated.appendChild(el("div", "date-main", createdMain));
+      tdCreated.appendChild(el("div", "date-sub", createdSub));
+      tr.appendChild(tdCreated);
+
+      var seen = el("div", "seen");
+      seen.appendChild(el("i", "dot " + statusOf(m.lastSeen)));
+      var seenText = el("div");
+      seenText.appendChild(el("div", "date-main", seenMain));
+      seenText.appendChild(el("div", "date-sub", seenSub));
+      seen.appendChild(seenText);
+      var tdSeen = el("td", "cell-seen");
+      tdSeen.setAttribute("data-label", "Última vez que abriu a app");
+      tdSeen.appendChild(seen);
+      tr.appendChild(tdSeen);
+
+      tbody.appendChild(tr);
+    });
+  }
+  function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  function setDashError(msg){
+    var el = $("dash-error");
+    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function mapMembers(data){
+    var list = (data || []).map(function(r){
+      var rawName = (r.display_name && String(r.display_name).trim()) ? String(r.display_name).trim() : "";
+      var rawEmail = r.email || "(sem email)";
+      /* Identidade do proprietário oculta no painel: o nome e o email
+         reais não chegam à lista nem à procura — nem a conta de
+         proprietário, nem o teu nome, nem a conta da marca. A linha
+         continua a contar nas estatísticas e nas datas, só aparece
+         como «Tu». */
+      var hidden = isHiddenIdentity(rawName, rawEmail);
+      return {
+        name: hidden ? "Tu" : rawName,
+        email: hidden ? "conta de proprietário" : rawEmail,
+        isOwner: hidden,
+        created: r.created_at ? new Date(r.created_at) : null,
+        lastSeen: r.last_seen_at ? new Date(r.last_seen_at) : null
+      };
+    });
+    // Safety net: keep most-recent-first even if the API order differs.
+    list.sort(function(a,b){
+      var ta = a.lastSeen ? a.lastSeen.getTime() : 0;
+      var tb = b.lastSeen ? b.lastSeen.getTime() : 0;
+      return tb - ta;
+    });
+    return list;
+  }
+
+  /* Corre uma consulta; se o token tiver caducado, renova uma vez e
+     repete. Só se a renovação falhar é que a sessão morreu mesmo. */
+  function fetchWithRetry(queryFn, retried){
+    return queryFn().then(function(result){
+      if (!result.error) return result.data || [];
+      var err = result.error;
+      var msg = err.message || "";
+      var status = err.status || (err.code === "PGRST301" ? 401 : 0);
+      if (!retried && (status === 401 || /jwt|token.*expired|invalid.*token/i.test(msg))) {
+        return supabaseClient.auth.refreshSession().then(function(r){
+          if (r.error || !r.data || !r.data.session) {
+            var refreshMsg = (r.error && r.error.message) || "";
+            var refreshStatus = (r.error && r.error.status) || 0;
+            /* Falha de rede/servidor ao renovar NÃO mata a sessão:
+               continuas ligado e basta Atualizar. Só uma recusa
+               definitiva da sessão guardada é que pede login. */
+            if (/failed to fetch|network/i.test(refreshMsg) || refreshStatus === 0 || refreshStatus >= 500) {
+              throw r.error || err;
+            }
+            var dead = new Error("session-expired");
+            dead.sessionExpired = true;
+            throw dead;
+          }
+          return fetchWithRetry(queryFn, true);
+        });
+      }
+      throw err;
+    });
+  }
+
+  function fetchTurnMembers(){
+    function query(withName){
+      var cols = (withName === false ? "email" : "email,display_name") +
+                 ",created_at,last_seen_at,updated_at";
+      return supabaseClient.from("user_data").select(cols)
+        .order("last_seen_at", { ascending: false, nullsFirst: false });
+    }
+    return fetchWithRetry(function(){ return query(true); }).catch(function(err){
+      /* Se a coluna display_name ainda não existir na base de dados,
+         repete sem ela: o painel mostra o email em destaque em vez
+         de falhar. */
+      if (err && /display_name/i.test(err.message || "")) {
+        return fetchWithRetry(function(){ return query(false); });
+      }
+      throw err;
+    });
+  }
+
+  function fetchCashMembers(){
+    /* Vista do proprietário no mesmo projeto Supabase: só nome, email
+       e datas de quem já entrou com conta no CashTron. A coluna de
+       dados/valores não existe nesta vista — valores inacessíveis. */
+    return fetchWithRetry(function(){
+      return supabaseClient.from("cashtron_members_meta")
+        .select("email,display_name,created_at,last_seen_at")
+        .order("last_seen_at", { ascending: false, nullsFirst: false });
+    });
+  }
+
+  /* Erro de leitura traduzido: permissão recusada pela base de dados
+     NÃO é falta de internet nem login errado — dizer isso evita
+     andar a recarregar a página à toa. */
+  function friendlyDbError(err, appName){
+    var m = (err && err.message) ? err.message : "";
+    if ((err && err.code === "42501") || /permission denied/i.test(m)) {
+      return "A base de dados recusou a leitura das pessoas do " + appName +
+        " (" + m + "). Não é a internet nem o teu login: falta dar " +
+        "permissão de leitura à conta de proprietário nesta vista/tabela. " +
+        "Continuas ligado; quando a permissão estiver dada, toca em Atualizar.";
+    }
+    if (/failed to fetch|network/i.test(m)) {
+      return "Sem ligação ao servidor para carregar as pessoas do " + appName +
+        ". Verifica a internet e toca em Atualizar. Continuas ligado — " +
+        "não precisas de fazer login outra vez.";
+    }
+    return "Não consegui carregar os membros do " + appName +
+      (m ? " (" + m + ")" : "") +
+      ". Toca em Atualizar para tentar outra vez. Continuas ligado — " +
+      "não precisas de fazer login outra vez.";
+  }
+
+  function setCashError(msg){
+    var el = $("cash-error");
+    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function loadMembers(){
+    if (!supabaseClient || !currentUser) return;
+    var btn = $("refresh-btn");
+    btn.disabled = true;
+    setDashError("");
+    setCashError("");
+
+    var turnDone = fetchTurnMembers()
+      .then(function(data){
+        members = mapMembers(data);
+        renderStats(members, "", "TurnTron", "switch-turn-status");
+        renderTable(members, "");
+        return true;
+      })
+      .catch(function(err){
+        $("table-loading").classList.add("hidden");
+        if (err && err.sessionExpired) throw err;
+        /* Falha de rede ou do servidor NÃO apaga a sessão: continuas
+           ligado e basta tocar em Atualizar quando houver ligação. */
+        setDashError(friendlyDbError(err, "TurnTron"));
+        return false;
+      });
+
+    var cashDone = fetchCashMembers()
+      .then(function(data){
+        cashMembers = mapMembers(data);
+        renderStats(cashMembers, "cash-", "CashTron", "switch-cash-status");
+        renderTable(cashMembers, "cash-");
+        return true;
+      })
+      .catch(function(err){
+        $("cash-table-loading").classList.add("hidden");
+        if (err && err.sessionExpired) throw err;
+        /* Sem dados não se inventa número: os contadores ficam «–» e
+           a lista não finge estar vazia. */
+        $("switch-cash-status").textContent = "Sem dados agora — toca em Atualizar";
+        $("cash-summary-text").textContent = "Não consegui carregar as pessoas do CashTron agora.";
+        setCashError(friendlyDbError(err, "CashTron") + " Não mostro nenhum número inventado enquanto isto não carregar.");
+        return false;
+      });
+
+    return Promise.all([turnDone, cashDone])
+      .then(function(results){
+        btn.disabled = false;
+        if (results[0] || results[1]) {
+          $("updated-at").textContent = "Atualizado às " + new Intl.DateTimeFormat("pt-PT",{timeZone:TZ,hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());
+        }
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        if (err && err.sessionExpired) {
+          /* Sessão morta de vez: limpa o que ficou guardado para não
+             entrar em ciclo, e pede login uma vez. Depois de entrares,
+             ficas ligado outra vez neste navegador. */
+          members = [];
+          cashMembers = [];
+          if (supabaseClient) supabaseClient.auth.signOut({ scope: "local" }).catch(function(){});
+          lastAppliedKey = null;
+          currentUser = null;
+          /* Antes de te pedir login: se tinhas entrado com Google,
+             tenta reentrar sozinho pela conta já aberta no navegador. */
+          if (!maybeAutoGoogle()) {
+            showLoginError("A sessão guardada expirou. Entra outra vez — a partir daí ficas ligado direto neste navegador e não volta a pedir a cada abertura.");
+          }
+        }
+      });
+  }
+
+  /* ---------- auth flow ---------- */
+  /* Evita recarregar os membros quando getSession, INITIAL_SESSION e
+     SIGNED_IN disparam todos com a mesma pessoa no arranque. */
+  var lastAppliedKey = null;
+  /* Até o arranque decidir (sessão guardada? entrada automática?),
+     fica o ecrã «A verificar a sessão…» — sem piscar o login a quem
+     já está ligado. */
+  var bootSettled = false;
+  var autoGoogleInFlight = false;
+
+  function applySession(user){
+    var key = user ? (user.id || "") + ":" + (user.email || "") : "none";
+    if (key === lastAppliedKey) { currentUser = user || null; return; }
+    lastAppliedKey = key;
+    currentUser = user || null;
+    if (!user) { show("login"); return; }
+    clearLoginError();
+    var email = (user.email || "").trim().toLowerCase();
+    if (!isOwnerEmail(email)) {
+      /* Conta errada: da próxima vez o Google tem de deixar escolher
+         outra conta, e nada de entrada automática com esta. */
+      markerSet(FORCE_CHOOSER_KEY, "1");
+      markerRemove(LAST_LOGIN_KEY);
+      markerRemove(AUTO_GOOGLE_KEY);
+      /* Nem aqui a tua identidade aparece escrita. */
+      var meta = user.user_metadata || {};
+      $("denied-email").textContent = isHiddenIdentity(meta.full_name || meta.name || "", user.email || "")
+        ? "a tua outra conta" : (user.email || "");
+      show("denied");
+      return;
+    }
+    /* Ligado: lembrar como entraste (para reentrar sozinho um dia,
+       se a sessão expirar) e pedir ao navegador que guarde a sessão. */
+    var provider = user.app_metadata && user.app_metadata.provider;
+    if (provider === "google" || provider === "email") markerSet(LAST_LOGIN_KEY, provider);
+    markerRemove(FORCE_CHOOSER_KEY);
+    requestPersistentStorage();
+    $("who-email").textContent = "conta de proprietário";
+    show("dash");
+    loadMembers();
+  }
+
+  function handleAuthState(event, session){
+    if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+      /* Renovação automática em segundo plano: atualiza quem está ligado
+         sem piscar o ecrã nem recarregar a lista. */
+      if (session && session.user) currentUser = session.user;
+      return;
+    }
+    if (event === "SIGNED_OUT") {
+      /* Limpeza da sessão expirada a caminho da reentrada automática:
+         não piscar o login enquanto o Google trata disso. */
+      if (autoGoogleInFlight) return;
+      members = [];
+      cashMembers = [];
+      bootSettled = true;
+      applySession(null);
+      return;
+    }
+    /* No arranque, «sem sessão» ainda não é decisão final: o
+       getSession() abaixo decide entre entrar sozinho com Google ou
+       mostrar o login. Com sessão, entra direto já. */
+    if (!bootSettled && !(session && session.user)) return;
+    bootSettled = true;
+    applySession(session && session.user ? session.user : null);
+    if (session && /access_token=/.test(window.location.hash)) {
+      setTimeout(cleanUrl, 0); /* tira os tokens da barra de endereço */
+    }
+  }
+
+  function friendlyAuthError(err){
+    var m = (err && err.message) ? err.message : "";
+    if (/invalid login credentials/i.test(m)) return "Email ou palavra-passe errados. Confirma os dados — são os mesmos da conta que criaste no TurnTron.";
+    if (/email not confirmed/i.test(m)) return "A conta ainda não foi confirmada. Abre o email da conta de proprietário e confirma a conta, depois volta aqui.";
+    if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Espera um minuto e tenta outra vez.";
+    if (/failed to fetch|network/i.test(m)) return "Sem ligação ao servidor. Verifica a internet e tenta outra vez.";
+    return "Não foi possível entrar" + (m ? " (" + m + ")" : "") + ". Tenta outra vez.";
+  }
+
+  /* Entrada com Google sem ecrã de escolher conta: o Google usa a
+     conta já aberta no navegador e volta direto ao painel. Só pede
+     para escolher depois de «Sair» ou de uma conta errada — aí sim,
+     faz sentido poder trocar de conta. Na tentativa automática
+     (sessão expirada) vai em silêncio: ou entra sem mostrar nada,
+     ou volta aqui e mostramos o login normal, sem ciclo. */
+  function startGoogleLogin(auto){
+    if (!supabaseClient) {
+      bootSettled = true;
+      showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
+      return;
+    }
+    clearLoginError();
+    var queryParams = {};
+    if (auto) queryParams.prompt = "none";
+    else if (markerGet(FORCE_CHOOSER_KEY)) queryParams.prompt = "select_account";
+    var btn = $("google-btn");
+    btn.disabled = true;
+    supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: PANEL_URL, queryParams: queryParams }
+    }).then(function(result){
+      if (result && result.error) throw result.error;
+      /* Sem erro, o navegador sai para o Google e volta a PANEL_URL já
+         com sessão, que fica guardada neste navegador. */
+    }).catch(function(err){
+      btn.disabled = false;
+      bootSettled = true;
+      autoGoogleInFlight = false;
+      showLoginError(friendlyAuthError(err));
+    });
+  }
+
+  /* Sessão expirada mas já tinhas entrado com Google neste navegador:
+     tenta reentrar sozinho, uma vez, sem te mostrar o login. Só no
+     painel aberto diretamente no navegador — dentro de uma janela
+     incorporada o regresso do Google não chega a esta página, por
+     isso aí a sessão guardada do email é que mantém o «ligado». */
+  function maybeAutoGoogle(){
+    if (IS_EMBEDDED || !supabaseClient) return false;
+    if (markerGet(LAST_LOGIN_KEY) !== "google") return false;
+    if (markerGet(FORCE_CHOOSER_KEY)) return false;
+    var lastAuto = Number(markerGet(AUTO_GOOGLE_KEY) || 0);
+    if (lastAuto && (Date.now() - lastAuto) < AUTO_GOOGLE_COOLDOWN_MS) return false;
+    markerSet(AUTO_GOOGLE_KEY, String(Date.now()));
+    autoGoogleInFlight = true;
+    show("boot");
+    startGoogleLogin(true);
+    return true;
+  }
+
+  $("login-form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if (!supabaseClient) {
+      showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
+      return;
+    }
+    var email = $("email").value.trim();
+    var password = $("password").value;
+    clearLoginError();
+    if (!email || !password) {
+      showLoginError("Preenche o email e a palavra-passe.");
+      return;
+    }
+    var btn = $("login-btn");
+    btn.disabled = true;
+    btn.textContent = "A entrar…";
+    supabaseClient.auth.signInWithPassword({ email: email, password: password })
+      .then(function(result){
+        btn.disabled = false;
+        btn.textContent = "Entrar no painel";
+        if (result.error) throw result.error;
+        $("password").value = "";
+        markerSet(LAST_LOGIN_KEY, "email");
+        /* A sessão fica guardada neste navegador (persistSession):
+           da próxima vez entras direto, já ligado. */
+        applySession(result.data && result.data.user ? result.data.user : null);
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        btn.textContent = "Entrar no painel";
+        showLoginError(friendlyAuthError(err));
+      });
+  });
+
+  $("google-btn").addEventListener("click", function(){
+    if (IS_EMBEDDED) {
+      /* Dentro do Space o Google não regressa a esta janela: abre o
+         painel oficial numa nova janela já a entrar com Google, e lá
+         ficas ligado direto no navegador. Aqui dentro, o email entra
+         uma vez e fica ligado neste Space. */
+      var opened = null;
+      try { opened = window.open(PANEL_URL + "?google=1", "_blank", "noopener"); } catch (e) { opened = null; }
+      if (!opened) window.location.href = PANEL_URL + "?google=1";
+      return;
+    }
+    startGoogleLogin(false);
+  });
+
+  $("pw-toggle").addEventListener("click", function(){
+    var input = $("password");
+    var showPw = input.type === "password";
+    input.type = showPw ? "text" : "password";
+    this.textContent = showPw ? "Ocultar" : "Mostrar";
+    this.setAttribute("aria-label", showPw ? "Ocultar palavra-passe" : "Mostrar palavra-passe");
+    input.focus();
+  });
+
+  function logout(){
+    members = [];
+    cashMembers = [];
+    /* Sair é sair: nada de reentrar sozinho a seguir, e o próximo
+       Google deixa escolher a conta outra vez. */
+    markerRemove(LAST_LOGIN_KEY);
+    markerRemove(AUTO_GOOGLE_KEY);
+    markerSet(FORCE_CHOOSER_KEY, "1");
+    if (!supabaseClient) { applySession(null); return; }
+    /* Sair é a forma de pedir login outra vez: apaga a sessão guardada
+       neste navegador. Se o servidor não responder, apaga localmente
+       na mesma para poderes trocar de conta. */
+    supabaseClient.auth.signOut()
+      .then(function(result){
+        if (result && result.error) return supabaseClient.auth.signOut({ scope: "local" });
+      })
+      .catch(function(){ return supabaseClient.auth.signOut({ scope: "local" }); })
+      .then(function(){ applySession(null); })
+      .catch(function(){ applySession(null); });
+  }
+  $("logout-btn").addEventListener("click", logout);
+  $("denied-logout").addEventListener("click", logout);
+  $("refresh-btn").addEventListener("click", loadMembers);
+
+  /* Manter a sessão viva: ao voltares ao separador/janela ou quando a
+     internet regressa, renova a sessão se estiver perto de expirar,
+     para a cadeia de renovação nunca morrer por inatividade. */
+  var lastKeepAliveAt = 0;
+  function keepSessionAlive(){
+    if (!supabaseClient || !currentUser || document.hidden) return;
+    var now = Date.now();
+    if (now - lastKeepAliveAt < 60000) return;
+    lastKeepAliveAt = now;
+    supabaseClient.auth.getSession().then(function(result){
+      var session = result && result.data && result.data.session;
+      if (session && session.expires_at && (session.expires_at * 1000 - Date.now()) < 5 * 60 * 1000) {
+        supabaseClient.auth.refreshSession().catch(function(){});
+      }
+    }).catch(function(){});
+  }
+  document.addEventListener("visibilitychange", keepSessionAlive);
+  window.addEventListener("focus", keepSessionAlive);
+  window.addEventListener("online", keepSessionAlive);
+  /* Separadores TurnTron / CashTron: cada app no seu sítio. */
+  function selectApp(which){
+    var isTurn = which === "turntron";
+    $("tab-turntron").setAttribute("aria-selected", isTurn ? "true" : "false");
+    $("tab-cashtron").setAttribute("aria-selected", isTurn ? "false" : "true");
+    $("panel-turntron").classList.toggle("hidden", !isTurn);
+    $("panel-cashtron").classList.toggle("hidden", isTurn);
+  }
+  $("tab-turntron").addEventListener("click", function(){ selectApp("turntron"); });
+  $("tab-cashtron").addEventListener("click", function(){ selectApp("cashtron"); });
+  $("search").addEventListener("input", function(){ renderTable(members, ""); });
+  $("clear-search").addEventListener("click", function(){
+    $("search").value = "";
+    renderTable(members, "");
+    $("search").focus();
+  });
+  $("cash-search").addEventListener("input", function(){ renderTable(cashMembers, "cash-"); });
+  $("cash-clear-search").addEventListener("click", function(){
+    $("cash-search").value = "";
+    renderTable(cashMembers, "cash-");
+    $("cash-search").focus();
+  });
+
+  /* ---------- arranque: ligado direto ---------- */
+  /* Nota honesta no login quando o «ligado direto» tem um senão:
+     dentro do Space o Google abre o painel oficial; se este
+     navegador não guardar sessões, só o painel oficial no navegador
+     é que mantém a entrada guardada. */
+  (function showEmbeddedNote(){
+    var note = $("embedded-note");
+    if (!storageIsPersistent) {
+      note.textContent = "Este navegador não está a guardar sessões, por isso aqui pede login de cada vez. Para ficares ligado direto, abre o painel oficial no teu navegador (Safari/Chrome) e entra uma vez lá.";
+      note.classList.remove("hidden");
+    } else if (IS_EMBEDDED) {
+      note.textContent = "Estás dentro do Space: entra uma vez com email + palavra-passe aqui e ficas ligado direto neste Space. O botão Google abre o painel oficial numa nova janela, onde também ficas ligado direto no navegador.";
+      note.classList.remove("hidden");
+    }
+  })();
+
+  if (!supabaseClient) {
+    bootSettled = true;
+    showLoginError("Não consegui carregar o sistema de login. Verifica a internet e recarrega a página.");
+  } else {
+    /* Erro devolvido pelo Google (ex.: cancelaste a escolha da conta,
+       ou a entrada automática em silêncio não foi possível). */
+    var hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    var queryParams = new URLSearchParams(window.location.search);
+    var oauthError = hashParams.get("error") || queryParams.get("error");
+    /* Vindo do botão Google dentro do Space (?google=1): entrar já. */
+    var wantsGoogle = queryParams.get("google") === "1" && !IS_EMBEDDED;
+    if (oauthError) {
+      var oauthDesc = hashParams.get("error_description") || queryParams.get("error_description") || "";
+      cleanUrl();
+      bootSettled = true;
+      if (/login_required|interaction_required|consent_required|account_selection_required/i.test(oauthError)) {
+        /* A entrada automática em silêncio não deu: login normal, sem
+           ciclo — o marcador de tempo impede repetir já a seguir. */
+        showLoginError("A entrada automática não foi possível desta vez. Toca em «Continuar com Google» — a partir daí ficas ligado direto.");
+      } else if (/access_denied/i.test(oauthError)) {
+        markerRemove(LAST_LOGIN_KEY);
+        showLoginError("Entrada com Google cancelada. Toca em «Continuar com Google» e escolhe a tua conta de proprietário.");
+      } else {
+        showLoginError("Não foi possível entrar com Google" + (oauthDesc ? " (" + oauthDesc + ")" : "") + ". Tenta outra vez ou usa email + palavra-passe.");
+      }
+    }
+    supabaseClient.auth.onAuthStateChange(function(event, session){
+      handleAuthState(event, session);
+    });
+    supabaseClient.auth.getSession()
+      .then(function(result){
+        if (oauthError) return;
+        var session = result && result.data ? result.data.session : null;
+        if (session && session.user) {
+          /* Sessão guardada válida: ligado direto, sem login. */
+          if (wantsGoogle) cleanUrl();
+          bootSettled = true;
+          handleAuthState("GET_SESSION", session);
+          return;
+        }
+        if (wantsGoogle) {
+          cleanUrl();
+          bootSettled = true;
+          show("boot");
+          startGoogleLogin(false);
+          return;
+        }
+        /* Sem sessão: se já tinhas entrado com Google aqui, tenta
+           reentrar sozinho antes de mostrar o login. */
+        if (maybeAutoGoogle()) return;
+        bootSettled = true;
+        if (result && result.error && /refresh|invalid|expired|session/i.test(result.error.message || "")) {
+          showLoginError("A sessão guardada expirou. Entra outra vez — a partir daí ficas ligado direto neste navegador.");
+        } else {
+          applySession(null);
+        }
+      })
+      .catch(function(){
+        if (oauthError) return;
+        if (maybeAutoGoogle()) return;
+        bootSettled = true;
+        applySession(null);
+      });
+  }
+}
+</script>
+<script>
+(function(){
+  "use strict";
+  /* Entrar não pode depender de um único CDN: se o jsDelivr falhar
+     (rede, bloqueio), tenta o mesmo ficheiro no unpkg — bytes e hash
+     idênticos — e só depois arranca. Enquanto tenta, fica o ecrã
+     «A verificar a sessão…», sem erro prematuro. */
+  var started = false;
+  function start(){
+    if (started) return;
+    started = true;
+    initPainel();
+  }
+  if (window.supabase && typeof window.supabase.createClient === "function") {
+    start();
+    return;
+  }
+  var fallback = document.createElement("script");
+  fallback.src = "https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
+  fallback.integrity = "sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p";
+  fallback.crossOrigin = "anonymous";
+  fallback.onload = start;
+  fallback.onerror = start; /* sem biblioteca, initPainel mostra o erro claro */
+  document.head.appendChild(fallback);
+  setTimeout(start, 10000); /* não ficar preso no ecrã de espera */
+})();
+</script>
+</body>
+</html>
